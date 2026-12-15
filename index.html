@@ -60,6 +60,45 @@
       transform: scale(1.2);
     }
     input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      border-radius: 6px;
+    }
+    .panel-scroll::-webkit-scrollbar { width: 5px; }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(147, 197, 253, 0.35);
+      border-radius: 999px;
+    }
+    .scanline-bg {
+      background-image: repeating-linear-gradient(0deg, rgba(147, 197, 253, 0.05) 0 1px, transparent 1px 4px);
+    }
+    #topBar, #controlContainer { transition: opacity 0.25s ease; }
+    .ui-hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <!-- 攝影機來源（不顯示；Safari 需保留在版面中才會持續解碼） -->
+  <video id="videoEl" playsinline muted autoplay class="fixed w-px h-px opacity-0 pointer-events-none"></video>
+  <canvas id="glCanvas" class="fixed inset-0 w-full h-full z-0"></canvas>
+  <canvas id="hudCanvas" class="fixed inset-0 w-full h-full z-10 pointer-events-none"></canvas>
+
+  <header id="topBar" class="fixed top-3 left-3 z-20 flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-950/70 border border-sky-300/30 backdrop-blur-md text-xs font-mono-tech">
+    <span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>
+    <span class="font-bold tracking-wider text-sky-200">SYNC VISION</span>
+    <span id="statusBadge" class="text-sky-300/80">STANDBY</span>
+    <span id="clockText" class="text-slate-300">00:00:00</span>
+  </header>
+
+  <aside id="controlContainer" class="fixed top-3 right-3 z-30 flex flex-col items-end gap-2">
+    <div class="flex items-center gap-2">
       <button id="btnFullscreen" title="切換全螢幕" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -387,6 +426,45 @@
       const b = num & 255;
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
+
+    const $ = (id) => document.getElementById(id);
+    const videoEl = $('videoEl');
+    const glCanvas = $('glCanvas');
+    const hudCanvas = $('hudCanvas');
+    const hudCtx = hudCanvas.getContext('2d');
+    const gl = glCanvas.getContext('webgl', { antialias: false, alpha: false });
+    const startOverlay = $('startOverlay');
+    const overlayMessage = $('overlayMessage');
+    const loadingBox = $('loadingBox');
+    const loadingText = $('loadingText');
+    const loadingPercent = $('loadingPercent');
+    const loadingBar = $('loadingBar');
+    const actionButtons = $('actionButtons');
+    const topBar = $('topBar');
+    const statusBadge = $('statusBadge');
+    const clockText = $('clockText');
+    const controlContainer = $('controlContainer');
+    const settingsPanel = $('settingsPanel');
+    const fpsCounter = $('fpsCounter');
+    const btnSwitchMode = $('btnSwitchMode');
+
+    let glProgram = null;
+    let uniforms = null;
+    let videoTexture = null;
+    let maskTexture = null;
+    let maskWidth = 0;
+    let maskHeight = 0;
+    let maskBuffer = null;
+    let imageSegmenter = null;
+    let objectDetector = null;
+
+    const VERTEX_SHADER_SRC = `
+      attribute vec2 a_position;
+      varying vec2 v_texCoord;
+      void main() {
+        v_texCoord = vec2(a_position.x * 0.5 + 0.5, 0.5 - a_position.y * 0.5);
+        gl_Position = vec4(a_position, 0.0, 1.0);
+      }
     `;
 
     const FRAGMENT_SHADER_SRC = `
@@ -1254,6 +1332,45 @@
         }
         hudCtx.restore();
 
+        // -----------------------------------------------------------------
+        // 4) 標題列：單位編號、職業、等級、評級
+        // -----------------------------------------------------------------
+        const padX = cardX + 12 * S;
+        const rightX = cardX + cardW - 12 * S;
+        hudCtx.textAlign = 'left';
+        hudCtx.textBaseline = 'alphabetic';
+
+        hudCtx.font = `700 ${8 * S}px "JetBrains Mono", monospace`;
+        hudCtx.fillStyle = theme.accent;
+        hudCtx.fillText(`${sub.unitId} // LV.${sub.level}`, padX, cardY + 17 * S);
+
+        hudCtx.font = `700 ${15 * S}px "Rajdhani", sans-serif`;
+        hudCtx.fillStyle = '#ffffff';
+        hudCtx.fillText(sub.classTitle, padX, cardY + 33 * S);
+
+        const rankW = 38 * S;
+        hudCtx.fillStyle = sub.rankInfo.bg;
+        hudCtx.fillRect(rightX - rankW, cardY + 11 * S, rankW, 24 * S);
+        hudCtx.strokeStyle = sub.rankInfo.glow;
+        hudCtx.lineWidth = 1.0 * S;
+        hudCtx.strokeRect(rightX - rankW, cardY + 11 * S, rankW, 24 * S);
+        hudCtx.font = `700 ${15 * S}px "Rajdhani", sans-serif`;
+        hudCtx.fillStyle = sub.rankInfo.color;
+        hudCtx.textAlign = 'center';
+        hudCtx.fillText(sub.rankInfo.rank, rightX - rankW * 0.5, cardY + 28 * S);
+        hudCtx.textAlign = 'left';
+
+        // -----------------------------------------------------------------
+        // 5) 狀態列
+        // -----------------------------------------------------------------
+        const statusY = cardY + 41 * S;
+        hudCtx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        hudCtx.fillRect(padX, statusY, rightX - padX, 14 * S);
+        hudCtx.fillStyle = sub.statusInfo.color;
+        hudCtx.beginPath();
+        hudCtx.arc(padX + 7 * S, statusY + 7 * S, 2.5 * S, 0, Math.PI * 2);
+        hudCtx.fill();
+
         hudCtx.font = `700 ${8 * S}px "JetBrains Mono", monospace`;
         hudCtx.fillStyle = sub.statusInfo.color;
         hudCtx.fillText(sub.statusInfo.text, padX + 13 * S, statusY + 9.8 * S);
@@ -1511,6 +1628,8 @@
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, maskTexture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, simMaskCanvas);
+      }
+
       // 執行 WebGL 繪製
       gl.useProgram(glProgram);
       gl.uniform1i(uniforms.video, 0);
@@ -1537,11 +1656,10 @@
     function showOverlayMessage(msg, isError = false) {
       overlayMessage.textContent = msg;
       overlayMessage.classList.remove('hidden', 'bg-red-950/60', 'border-red-500/40', 'text-red-200', 'bg-sky-950/60', 'border-sky-500/40', 'text-sky-200');
-      if (isError) {
-        statusBadge.textContent = 'SIMULATION MODE';
-        btnSwitchMode.textContent = '切換真實攝影機';
-        enterLiveStage();
-      }
+      overlayMessage.classList.add(...(isError
+        ? ['bg-red-950/60', 'border-red-500/40', 'text-red-200']
+        : ['bg-sky-950/60', 'border-sky-500/40', 'text-sky-200']));
+      if (isError) startOverlay.classList.remove('hidden');
     }
 
     async function startCameraMode() {

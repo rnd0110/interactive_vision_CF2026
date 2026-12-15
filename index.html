@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SYNC VISION // 1-Bit 抖色與動漫 RPG 互動影像大屏</title>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./vendor/tailwind.js"></script>
   <!-- Google Fonts: Inter, JetBrains Mono, Rajdhani (机甲/游戏锐利数字字体) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="./vendor/fonts/fonts.css" rel="stylesheet" />
   <style>
     * {
       box-sizing: border-box;
@@ -328,7 +326,7 @@
       FilesetResolver,
       ImageSegmenter,
       ObjectDetector
-    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    } from "./vendor/mediapipe/vision_bundle.mjs";
 
     // =========================================================================
     // 1. 全域配置與狀態
@@ -1355,14 +1353,14 @@
       try {
         updateLoadingProgress(15, '正在加载 MediaPipe WASM 运行时...');
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+          './vendor/mediapipe/wasm'
         );
 
         updateLoadingProgress(48, '正在加载人像分割模型 (Selfie Segmenter)...');
         imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath:
-              'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+              './vendor/models/selfie_segmenter.tflite',
             delegate: 'GPU'
           },
           runningMode: 'VIDEO',
@@ -1374,7 +1372,7 @@
         objectDetector = await ObjectDetector.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath:
-              'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite',
+              './vendor/models/efficientdet_lite0.tflite',
             delegate: 'GPU'
           },
           runningMode: 'VIDEO',
@@ -1762,6 +1760,22 @@
       initWebGL();
       handleResize();
     };
+  </script>
+  <!-- 離線支援：首次連網開啟時快取全部檔案 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      const firstVisit = !navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          const note = document.createElement('div');
+          note.textContent = firstVisit ? '✓ 下載完成，現在可離線使用' : '✓ 可離線使用';
+          note.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9999;padding:4px 12px;border-radius:6px;background:#0f1b24ee;color:#e8f4ff;font-size:12px;pointer-events:none';
+          document.body.appendChild(note);
+          setTimeout(() => note.remove(), 5000);
+        })
+        .catch((err) => console.warn('離線快取失敗:', err));
+    }
   </script>
 </body>
 </html>

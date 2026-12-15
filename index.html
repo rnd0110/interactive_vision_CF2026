@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNC VISION // 1-Bit 抖色與動漫 RPG 互動影像大屏</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, JetBrains Mono, Rajdhani (机甲/游戏锐利数字字体) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a0e;
+      color: #e2edf5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-game {
+      font-family: 'Rajdhani', 'Inter', sans-serif;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 8px #ef4444; }
+      50% { opacity: 0.35; transform: scale(0.85); box-shadow: 0 0 2px #ef4444; }
+    }
+    .animate-live-dot {
+      animation: pulse-live 1.4s infinite ease-in-out;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(125, 165, 195, 0.25);
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #93c5fd;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(147, 197, 253, 0.75);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    input[type="color"] {
+      <button id="btnFullscreen" title="切換全螢幕" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span class="hidden sm:inline">全螢幕</span>
+      </button>
+      <button id="btnTogglePanel" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>參數調試</span>
+      </button>
+    </div>
+
+    <!-- 參數面板主體 -->
+    <div id="settingsPanel" class="hidden w-80 sm:w-84 max-h-[84vh] overflow-y-auto panel-scroll p-4 rounded-xl bg-slate-950/88 border border-sky-300/30 backdrop-blur-xl shadow-2xl text-xs space-y-4">
+      <div class="flex items-center justify-between border-b border-sky-300/20 pb-2">
+        <span class="font-mono-tech font-bold text-sky-300 tracking-wider">VISION & ANIME HUD</span>
+        <span id="fpsCounter" class="font-mono-tech text-[11px] text-sky-200/70">0 FPS</span>
+      </div>
+
+      <!-- 區塊 1：1-Bit 點陣著色器 -->
+      <div class="space-y-2.5">
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">01 // 1-Bit 點陣著色器</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-shader="0" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
+            1-Bit 抖色 (8×8)
+          </button>
+          <button data-shader="1" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+            復古像素 (4×4)
+          </button>
+          <button data-shader="2" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+            銳利網點 (Halftone)
+          </button>
+          <button data-shader="3" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+            微粒抖色 (Stipple)
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>像素 / 點陣大小</span>
+            <span id="valDotSize" class="font-mono-tech text-sky-300">3.0 px</span>
+          </div>
+          <input id="sliderDotSize" type="range" min="1.5" max="10" step="0.5" value="3.0" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>人像對比度 (Contrast)</span>
+            <span id="valContrast" class="font-mono-tech text-sky-300">1.35</span>
+          </div>
+          <input id="sliderContrast" type="range" min="0.6" max="2.5" step="0.05" value="1.35" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>1-Bit 曝光閾值 (Exposure)</span>
+            <span id="valExposure" class="font-mono-tech text-sky-300">+0.02</span>
+          </div>
+          <input id="sliderExposure" type="range" min="-0.35" max="0.35" step="0.01" value="0.02" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 區塊 2：外框與發光 -->
+      <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">02 // 外框與發光</div>
+        <div class="flex items-center justify-between text-slate-200">
+          <span>外框與發光色調</span>
+          <div class="flex items-center gap-2">
+            <span id="valFrameHex" class="font-mono-tech text-[11px] text-sky-300">#E8F4FF</span>
+            <input id="pickerFrameColor" type="color" value="#e8f4ff" class="w-6 h-6" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-frame-color="#e8f4ff" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-300/60 text-[11px] text-slate-100 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#e8f4ff]"></span>冰川白
+          </button>
+          <button data-frame-color="#cbd5e1" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1]"></span>銀灰
+          </button>
+          <button data-frame-color="#7dd3fc" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#7dd3fc]"></span>冰藍
+          </button>
+          <button data-frame-color="#fbbf24" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24]"></span>琥珀金
+          </button>
+          <button data-frame-color="#fb7185" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#fb7185]"></span>緋紅
+          </button>
+          <button data-frame-color="#6ee7b7" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#6ee7b7]"></span>螢光薄荷
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>外框發光強度 (Glow)</span>
+            <span id="valGlowIntensity" class="font-mono-tech text-sky-300">25%</span>
+          </div>
+          <input id="sliderGlowIntensity" type="range" min="0" max="100" step="1" value="25" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 區塊 3：背景色調 -->
+      <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">03 // 背景色調</div>
+        <div class="flex items-center justify-between text-slate-200">
+          <span>背景色調 (Tint)</span>
+          <div class="flex items-center gap-2">
+            <span id="valBgHex" class="font-mono-tech text-[11px] text-sky-300">#6C8CA1</span>
+            <input id="pickerBgColor" type="color" value="#6c8ca1" class="w-6 h-6" />
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button data-color="#6c8ca1" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-300/60 text-[11px] text-slate-100 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#6c8ca1]"></span>灰藍
+          </button>
+          <button data-color="#3fa86b" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#3fa86b]"></span>夜視綠
+          </button>
+          <button data-color="#2e7d8b" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2e7d8b]"></span>深海青
+          </button>
+          <button data-color="#7a6b8f" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#7a6b8f]"></span>暗灰紫
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>背景顏色深度 (Depth)</span>
+            <span id="valBgDepth" class="font-mono-tech text-sky-300">1.15</span>
+          </div>
+          <input id="sliderBgDepth" type="range" min="0.2" max="2.0" step="0.05" value="1.15" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 區塊 4：動漫 HUD 設定 -->
+      <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">04 // 動漫 HUD 設定</div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>HUD 大小 (Scale)</span>
+            <span id="valHudScale" class="font-mono-tech text-sky-300">1.35x</span>
+          </div>
+          <input id="sliderHudScale" type="range" min="0.7" max="2.0" step="0.05" value="1.35" class="w-full" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-slate-200">
+            <span>HUD 樣式 (Theme)</span>
+            <span id="valHudStyleName" class="font-mono-tech text-[11px] text-sky-300">機甲戰術</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-style="mecha" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
+              機甲戰術
+            </button>
+            <button data-style="rpg" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              RPG 狀態窗
+            </button>
+            <button data-style="cyber" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              賽博終端
+            </button>
+            <button data-style="glass" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              磨砂玻璃
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>追蹤平滑度 (Smoothing)</span>
+            <span id="valSmooth" class="font-mono-tech text-sky-300">0.18</span>
+          </div>
+          <input id="sliderSmooth" type="range" min="0.05" max="0.5" step="0.01" value="0.18" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 開關選項組 -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
+          <span class="text-slate-200">畫面鏡像</span>
+          <input id="chkMirror" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+        </label>
+        <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
+          <span class="text-slate-200">顯示 HUD</span>
+          <input id="chkHud" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- 操作按鈕組 -->
+      <div class="pt-2 border-t border-sky-300/20 grid grid-cols-2 gap-2">
+        <button id="btnRerollStats" class="py-2 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-mono-tech font-semibold transition cursor-pointer">
+          重置角色屬性
+        </button>
+        <button id="btnSwitchMode" class="py-2 px-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 text-sky-100 font-mono-tech transition cursor-pointer">
+          切換模擬模式
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400 font-mono-tech leading-relaxed">
+        提示：按鍵盤 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> 鍵可一鍵隱藏/恢復所有控制介面，進入純淨大螢幕展示模式。
+      </p>
+    </div>
+  </aside>
+
+  <!-- 啟動與載入遮罩層 -->
+  <div id="startOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-[#060a0e]/95 scanline-bg p-4">
+    <div class="max-w-md w-full rounded-2xl bg-slate-950/90 border border-sky-300/35 p-6 sm:p-8 shadow-[0_0_60px_rgba(108,140,161,0.22)] backdrop-blur-xl space-y-6">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-400/15 border border-sky-300/30 text-sky-300 font-mono-tech text-[11px] tracking-widest">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse"></span>
+          1-BIT DITHER // ANIME RPG HUD
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          1-Bit 抖色與動漫互動大屏
+        </h1>
+        <p class="text-sm text-slate-300/80 leading-relaxed">
+          灰藍影調背景結合高對比 1-Bit Bayer 抖色與銳利網點著色器，支援自訂外框發光色調與動漫 RPG 五維雷達屬性面板。
+        </p>
+      </div>
+
+      <!-- 錯誤或狀態提示框 -->
+      <div id="overlayMessage" class="hidden rounded-xl p-3.5 text-xs font-mono-tech leading-relaxed border"></div>
+
+      <!-- 模型載入進度區 -->
+      <div id="loadingBox" class="hidden space-y-2.5">
+        <div class="flex justify-between text-xs font-mono-tech text-sky-300">
+          <span id="loadingText">正在初始化 AI 視覺引擎...</span>
+          <span id="loadingPercent">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-sky-300/20">
+          <div id="loadingBar" class="h-full bg-sky-300 shadow-[0_0_10px_#7dd3fc] transition-all duration-300" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <!-- 啟動按鈕組 -->
+      <div id="actionButtons" class="flex flex-col gap-3">
+        <button id="btnStartCamera" class="w-full py-3.5 px-5 rounded-xl bg-sky-300 hover:bg-sky-200 text-slate-950 font-bold text-sm tracking-wide transition shadow-[0_0_20px_rgba(125,211,252,0.35)] flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>開啟攝影機 (Enable Webcam)</span>
+        </button>
+
+        <button id="btnStartSim" class="w-full py-3 px-5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-300/35 text-sky-100 font-medium text-sm tracking-wide transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <span>進入模擬預覽模式 (Simulation Preview)</span>
+        </button>
+      </div>
+
+      <div class="text-[11px] font-mono-tech text-slate-400/75 text-center leading-relaxed">
+        按鍵盤 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> 鍵隱藏介面 · 所有 AI 推論皆於本地瀏覽器執行
+      </div>
+    </div>
+  </div>
+
+  <!-- 核心逻辑：ES Module 引入 MediaPipe Tasks Vision -->
+  <script type="module">
+    import {
+      FilesetResolver,
+      ImageSegmenter,
+      ObjectDetector
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    // =========================================================================
+    // 1. 全域配置與狀態
+    // =========================================================================
+    const CONFIG = {
+      bgColorHex: '#6c8ca1',
+      bgColorRGB: [0.424, 0.549, 0.631],
+      bgDepth: 1.15,
+      frameColorHex: '#e8f4ff',
+      glowIntensity: 25,     // 0 ~ 100
+      shaderMode: 0,         // 0: Bayer 8x8, 1: Bayer 4x4, 2: Halftone Grid, 3: Stipple Noise
+      dotSize: 3.0,          // 1.5 ~ 10
+      contrast: 1.35,        // 0.6 ~ 2.5
+      exposure: 0.02,        // -0.35 ~ +0.35
+      hudScale: 1.35,
+      hudStyle: 'mecha',     // 'mecha' | 'rpg' | 'cyber' | 'glass'
+      smoothing: 0.18,
+      mirror: true,
+      showHud: true,
+      uiHidden: false
+    };
+
+    const HUD_STYLE_LABELS = {
+      mecha: '機甲戰術',
+      rpg: 'RPG 狀態窗',
+      cyber: '賽博終端',
+      glass: '磨砂玻璃'
+    };
+
+    const STATE = {
+      mode: 'idle',        // 'idle' | 'camera' | 'simulation'
+      running: false,
+      aiReady: false,
+      lastVideoTime: -1,
+      frameCount: 0,
+      lastFpsTime: performance.now(),
+      fps: 0,
+      sourceWidth: 1280,
+      sourceHeight: 720,
+      viewportMap: { scaleX: 1, scaleY: 1 }
+    };
+
+    function hexToRgbNorm(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return [
+        ((num >> 16) & 255) / 255,
+        ((num >> 8) & 255) / 255,
+        (num & 255) / 255
+      ];
+    }
+
+    function hexToRgbaStr(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    `;
+
+    const FRAGMENT_SHADER_SRC = `
+      precision mediump float;
+
+      uniform sampler2D u_video;
+      uniform sampler2D u_mask;
+      uniform vec2 u_resolution;
+      uniform vec2 u_videoScale;
+      uniform vec3 u_bgColor;
+      uniform float u_bgDepth;
+      uniform float u_pixelSize;
+      uniform float u_contrast;
+      uniform float u_exposure;
+      uniform float u_shaderMode;
+      uniform float u_mirror;
+      uniform float u_time;
+
+      varying vec2 v_texCoord;
+
+      vec2 getCoverUV(vec2 uv) {
+        vec2 centered = (uv - 0.5) * u_videoScale + 0.5;
+        if (u_mirror > 0.5) {
+          centered.x = 1.0 - centered.x;
+        }
+        return clamp(centered, 0.0, 1.0);
+      }
+
+      float getLuma(vec3 color) {
+        return dot(color, vec3(0.299, 0.587, 0.114));
+      }
+
+      // 精確 Bayer 2x2 / 4x4 / 8x8 有序抖色矩陣（WebGL 1.0 相容）
+      float bayer2(vec2 a) {
+        a = floor(a);
+        return fract(a.x * 0.5 + a.y * a.y * 0.75);
+      }
+
+      float bayer4(vec2 a) {
+        return bayer2(0.5 * a) * 0.25 + bayer2(a);
+      }
+
+      float bayer8(vec2 a) {
+        return bayer4(0.5 * a) * 0.25 + bayer2(a);
+      }
+
+      // 高頻交錯梯度雜訊（微粒抖色 Stipple Noise）
+      float interleavedGradientNoise(vec2 p) {
+        vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+        return fract(magic.z * fract(dot(p, magic.xy)));
+      }
+
+      void main() {
+        vec2 uv = getCoverUV(v_texCoord);
+        vec3 origColor = texture2D(u_video, uv).rgb;
+        float rawMask = texture2D(u_mask, uv).r;
+
+        // A. 背景層：高對比單色灰藍/自訂色調 + 顏色深度控制
+        float bgLuma = getLuma(origColor);
+        float depthNorm = clamp((u_bgDepth - 0.2) / 1.8, 0.0, 1.0);
+        float gamma = mix(0.62, 1.85, depthNorm);
+        float contrastBoost = mix(1.05, 1.65, depthNorm);
+
+        bgLuma = pow(clamp(bgLuma, 0.0, 1.0), gamma);
+        bgLuma = clamp((bgLuma - 0.5) * contrastBoost + 0.5, 0.0, 1.0);
+
+        float darkFactor = mix(0.16, 0.025, depthNorm);
+        float midFactor  = mix(1.12, 0.48, depthNorm);
+        float highFactor = mix(1.25, 0.72, depthNorm);
+
+        vec3 darkTone   = u_bgColor * darkFactor;
+        vec3 midTone    = u_bgColor * midFactor;
+        vec3 brightTone = mix(u_bgColor, vec3(0.90, 0.94, 0.98), 0.42) * highFactor;
+
+        vec3 bgColor = bgLuma < 0.55
+          ? mix(darkTone, midTone, bgLuma / 0.55)
+          : mix(midTone, brightTone, (bgLuma - 0.55) / 0.45);
+
+        float scanline = sin(gl_FragCoord.y * 1.5 + u_time * 2.2) * 0.022;
+        bgColor -= scanline;
+
+        vec2 vigPos = v_texCoord - 0.5;
+        float vignette = 1.0 - dot(vigPos, vigPos) * mix(0.45, 0.85, depthNorm);
+        bgColor *= clamp(vignette, 0.45, 1.0);
+
+        // B. 前景人像層：銳利 1-Bit Dither & 高對比 Halftone
+        vec3 colBlack = vec3(0.024, 0.031, 0.039); // #06080A
+        vec3 colWhite = vec3(0.957, 0.969, 0.980); // #F4F7FA
+
+        vec2 fragPos = gl_FragCoord.xy;
+        float cellSize = max(1.0, u_pixelSize);
+        vec2 cellIndex = floor(fragPos / cellSize);
+        vec2 cellCenterPx = (cellIndex + 0.5) * cellSize;
+
+        vec2 cellScreenUV = vec2(cellCenterPx.x / u_resolution.x, 1.0 - cellCenterPx.y / u_resolution.y);
+        vec2 cellVideoUV = getCoverUV(cellScreenUV);
+        vec3 cellColor = texture2D(u_video, cellVideoUV).rgb;
+
+        float fgLuma = getLuma(cellColor);
+        fgLuma = clamp((fgLuma - 0.5) * u_contrast + 0.5 + u_exposure, 0.0, 1.0);
+
+        float bitVal = 0.0;
+        if (u_shaderMode < 0.5) {
+          // 模式 0：1-Bit Bayer 8x8 有序抖色
+          float threshold = bayer8(cellIndex) + (0.5 / 64.0);
+          bitVal = step(threshold, fgLuma);
+        } else if (u_shaderMode < 1.5) {
+          // 模式 1：復古像素 Bayer 4x4 有序抖色
+          float threshold = bayer4(cellIndex) + (0.5 / 16.0);
+          bitVal = step(threshold, fgLuma);
+        } else if (u_shaderMode < 2.5) {
+          // 模式 2：銳利網點 Halftone Grid（純黑底 + 高對比抗鋸齒白圓點）
+          float htSize = max(3.5, cellSize * 2.2);
+          vec2 htCell = floor(fragPos / htSize);
+          vec2 htCenter = (htCell + 0.5) * htSize;
+          vec2 htUV = getCoverUV(vec2(htCenter.x / u_resolution.x, 1.0 - htCenter.y / u_resolution.y));
+          float htLuma = getLuma(texture2D(u_video, htUV).rgb);
+          htLuma = clamp((htLuma - 0.5) * u_contrast + 0.5 + u_exposure, 0.0, 1.0);
+
+          vec2 localPos = (fragPos - htCenter) / htSize;
+          float dist = length(localPos);
+          float radius = pow(htLuma, 0.65) * 0.54;
+          float aa = 1.15 / htSize;
+          bitVal = 1.0 - smoothstep(radius - aa, radius + aa, dist);
+        } else {
+          // 模式 3：微粒抖色 Stipple Noise（高頻交錯梯度雜訊）
+          float noise = interleavedGradientNoise(cellIndex);
+          bitVal = step(noise, fgLuma);
+        }
+
+        vec3 fgDitherColor = mix(colBlack, colWhite, bitVal);
+
+        // C. 俐落去背遮罩混合（消除灰濛邊緣）
+        float personMask = smoothstep(0.42, 0.58, rawMask);
+        vec3 finalColor = mix(bgColor, fgDitherColor, personMask);
+
+        gl_FragColor = vec4(finalColor, 1.0);
+      }
+    `;
+
+    function compileShader(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    }
+
+    function initWebGL() {
+      if (!gl) {
+        showOverlayMessage('当前浏览器不支持 WebGL，无法运行着色器渲染。', true);
+        return false;
+      }
+      const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+      const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+      glProgram = gl.createProgram();
+      gl.attachShader(glProgram, vs);
+      gl.attachShader(glProgram, fs);
+      gl.linkProgram(glProgram);
+      gl.useProgram(glProgram);
+
+      const vertices = new Float32Array([
+        -1, -1,  1, -1, -1,  1,
+        -1,  1,  1, -1,  1,  1
+      ]);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+      const posLoc = gl.getAttribLocation(glProgram, 'a_position');
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      uniforms = {
+        video: gl.getUniformLocation(glProgram, 'u_video'),
+        mask: gl.getUniformLocation(glProgram, 'u_mask'),
+        resolution: gl.getUniformLocation(glProgram, 'u_resolution'),
+        videoScale: gl.getUniformLocation(glProgram, 'u_videoScale'),
+        bgColor: gl.getUniformLocation(glProgram, 'u_bgColor'),
+        bgDepth: gl.getUniformLocation(glProgram, 'u_bgDepth'),
+        pixelSize: gl.getUniformLocation(glProgram, 'u_pixelSize'),
+        contrast: gl.getUniformLocation(glProgram, 'u_contrast'),
+        exposure: gl.getUniformLocation(glProgram, 'u_exposure'),
+        shaderMode: gl.getUniformLocation(glProgram, 'u_shaderMode'),
+        mirror: gl.getUniformLocation(glProgram, 'u_mirror'),
+        time: gl.getUniformLocation(glProgram, 'u_time')
+      };
+
+      videoTexture = createTexture();
+      maskTexture = createTexture();
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+      return true;
+    }
+
+    function createTexture() {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. 模拟预览模式引擎（2 个平滑移动的人物剪影 + 离线遮罩）
+    // =========================================================================
+    const simVideoCanvas = document.createElement('canvas');
+    simVideoCanvas.width = 640;
+    simVideoCanvas.height = 360;
+    const simVideoCtx = simVideoCanvas.getContext('2d');
+
+    const simMaskCanvas = document.createElement('canvas');
+    simMaskCanvas.width = 320;
+    simMaskCanvas.height = 180;
+    const simMaskCtx = simMaskCanvas.getContext('2d');
+
+    const simActors = [
+      { baseX: 0.27, ampX: 0.06, speed: 0.55, phase: 0.2, scale: 1.0 },
+      { baseX: 0.68, ampX: 0.07, speed: 0.46, phase: 2.4, scale: 0.94 }
+    ];
+
+    function updateSimulationFrame(timeSec) {
+      const w = simVideoCanvas.width;
+      const h = simVideoCanvas.height;
+
+      const bgGrad = simVideoCtx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, '#14181c');
+      bgGrad.addColorStop(0.55, '#46525c');
+      bgGrad.addColorStop(1, '#1e242b');
+      simVideoCtx.fillStyle = bgGrad;
+      simVideoCtx.fillRect(0, 0, w, h);
+
+      // 背景建筑立柱
+      for (let i = 0; i < 7; i++) {
+        const px = 55 + i * 88;
+        const py = 48 + (i % 2) * 18;
+        const pw = 28;
+        const ph = 118;
+        const colGrad = simVideoCtx.createLinearGradient(px, py, px + pw, py);
+        colGrad.addColorStop(0, '#22282e');
+        colGrad.addColorStop(0.4, '#8b99a6');
+        colGrad.addColorStop(1, '#161b20');
+        simVideoCtx.fillStyle = colGrad;
+        simVideoCtx.beginPath();
+        simVideoCtx.roundRect(px, py, pw, ph, 10);
+        simVideoCtx.fill();
+      }
+
+      // 地面透视网格
+      simVideoCtx.strokeStyle = 'rgba(220, 230, 240, 0.22)';
+      simVideoCtx.lineWidth = 1;
+      for (let y = 180; y < h; y += 22) {
+        simVideoCtx.beginPath();
+        simVideoCtx.moveTo(0, y);
+        simVideoCtx.lineTo(w, y);
+        simVideoCtx.stroke();
+      }
+
+      simMaskCtx.fillStyle = '#000000';
+      simMaskCtx.fillRect(0, 0, simMaskCanvas.width, simMaskCanvas.height);
+
+      const detections = [];
+
+      simActors.forEach((actor) => {
+        const cx = (actor.baseX + Math.sin(timeSec * actor.speed + actor.phase) * actor.ampX) * w;
+        const bob = Math.sin(timeSec * actor.speed * 2.1 + actor.phase) * 5;
+        const s = actor.scale;
+
+        const headR = 34 * s;
+        const headY = h * 0.42 + bob;
+        const bodyW = 136 * s;
+        const bodyH = 195 * s;
+        const bodyY = headY + headR + 10 * s;
+
+        const drawPerson = (ctx, scaleRatio, isMask) => {
+          const x = cx * scaleRatio;
+          const hy = headY * scaleRatio;
+          const hr = headR * scaleRatio;
+          const bw = bodyW * scaleRatio;
+          const bh = bodyH * scaleRatio;
+          const by = bodyY * scaleRatio;
+
+          if (isMask) {
+            ctx.fillStyle = '#ffffff';
+          } else {
+            // 側逆光立體雕像光影，讓 1-Bit Bayer 抖色展現高光、網格中間調與深陰影
+            const headGrad = ctx.createRadialGradient(x - hr * 0.38, hy - hr * 0.28, hr * 0.06, x + hr * 0.15, hy + hr * 0.1, hr * 1.25);
+            headGrad.addColorStop(0, '#ffffff');
+            headGrad.addColorStop(0.28, '#e2e6eb');
+            headGrad.addColorStop(0.58, '#7a828c');
+            headGrad.addColorStop(0.82, '#22262c');
+            headGrad.addColorStop(1, '#090b0e');
+            ctx.fillStyle = headGrad;
+          }
+          ctx.beginPath();
+          ctx.ellipse(x, hy, hr * 0.88, hr * 1.05, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!isMask) {
+            const bodyGrad = ctx.createLinearGradient(x - bw * 0.55, by, x + bw * 0.55, by + bh * 0.85);
+            bodyGrad.addColorStop(0, '#f5f7fa');
+            bodyGrad.addColorStop(0.26, '#b6bec8');
+            bodyGrad.addColorStop(0.58, '#525963');
+            bodyGrad.addColorStop(0.85, '#191d22');
+            bodyGrad.addColorStop(1, '#080a0d');
+            ctx.fillStyle = bodyGrad;
+          }
+          ctx.beginPath();
+          ctx.roundRect(x - bw * 0.5, by, bw, bh, [bw * 0.35, bw * 0.35, 0, 0]);
+          ctx.fill();
+          ctx.fillRect(x - hr * 0.32, hy + hr * 0.75, hr * 0.64, hr * 0.55);
+        };
+
+        drawPerson(simVideoCtx, 1, false);
+        drawPerson(simMaskCtx, 0.5, true);
+
+        const boxX = (cx - bodyW * 0.55) / w;
+        const boxY = (headY - headR * 1.2) / h;
+        const boxW = (bodyW * 1.1) / w;
+        const boxH = (h - (headY - headR * 1.2)) / h;
+
+        detections.push({
+          x: Math.max(0, boxX),
+          y: Math.max(0, boxY),
+          w: Math.min(1, boxW),
+          h: Math.min(1, boxH)
+        });
+      });
+
+      return detections;
+    }
+
+    // =========================================================================
+    // 4. 动漫 / RPG 角色数据生成与跨帧目标追踪器
+    // =========================================================================
+    const ANIME_CLASSES = [
+      'PHANTOM RONIN',
+      'ASTRAL MAGE',
+      'NEURAL ACE',
+      'VOID WALKER',
+      'CHRONO STRIKER',
+      'CYBER VALKYRIE',
+      'ETHER SNIPER',
+      'SHADOW PALADIN'
+    ];
+
+    const ANIME_STATUSES = [
+      { text: 'OVERDRIVE', color: '#f97316' },
+      { text: 'SYNC ACTIVE', color: '#38bdf8' },
+      { text: 'AURA: RESONATING', color: '#c084fc' },
+      { text: 'LIMIT BREAK', color: '#f43f5e' },
+      { text: 'STEALTH', color: '#94a3b8' },
+      { text: 'CRITICAL FOCUS', color: '#facc15' },
+      { text: 'BERSERK', color: '#ef4444' }
+    ];
+
+    const RANK_TABLE = [
+      { rank: 'EX',  color: '#fde047', bg: 'rgba(250, 204, 21, 0.22)', glow: '#facc15' },
+      { rank: 'SSS', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.22)', glow: '#ec4899' },
+      { rank: 'S+',  color: '#c084fc', bg: 'rgba(192, 132, 252, 0.22)', glow: '#a855f7' },
+      { rank: 'S',   color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.22)', glow: '#0ea5e9' },
+      { rank: 'A+',  color: '#34d399', bg: 'rgba(52, 211, 153, 0.22)', glow: '#10b981' },
+      { rank: 'A',   color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.22)', glow: '#3b82f6' },
+      { rank: 'B+',  color: '#cbd5e1', bg: 'rgba(203, 213, 225, 0.18)', glow: '#94a3b8' }
+    ];
+
+    const STAT_KEYS = ['STR', 'AGI', 'INT', 'PSY', 'LUK'];
+
+    let nextSubjectId = 1;
+    let trackedSubjects = [];
+
+    function rollAnimeProfile(sub) {
+      const rankInfo = RANK_TABLE[Math.floor(Math.random() * RANK_TABLE.length)];
+      const statusInfo = ANIME_STATUSES[Math.floor(Math.random() * ANIME_STATUSES.length)];
+      sub.classTitle = ANIME_CLASSES[Math.floor(Math.random() * ANIME_CLASSES.length)];
+      sub.level = Math.floor(38 + Math.random() * 62); // LV. 38 ~ 99
+      sub.rankInfo = rankInfo;
+      sub.statusInfo = statusInfo;
+      sub.syncBase = 72 + Math.random() * 27;
+      sub.stats = STAT_KEYS.map((key) => ({
+        key,
+        base: Math.floor(42 + Math.random() * 57), // 42 ~ 98
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 1.1
+      }));
+      // 李萨如频率比（1:2, 2:3, 3:4 等，形成科幻能量环）
+      const lissajousPresets = [[2, 3], [3, 4], [3, 5], [1, 3], [2, 5]];
+      const preset = lissajousPresets[Math.floor(Math.random() * lissajousPresets.length)];
+      sub.lissFreqA = preset[0];
+      sub.lissFreqB = preset[1];
+    }
+
+    function createSubject(det) {
+      const idNum = String(nextSubjectId++).padStart(2, '0');
+      const sub = {
+        idNum,
+        unitId: `UNIT-${idNum}`,
+        target: { ...det },
+        current: { ...det },
+        missedFrames: 0,
+        opacity: 0.1,
+        wavePhase: Math.random() * 10
+      };
+      rollAnimeProfile(sub);
+      return sub;
+    }
+
+    function rerollAllSubjects() {
+      trackedSubjects.forEach((sub) => rollAnimeProfile(sub));
+    }
+
+    function updateTracker(detections) {
+      const matchedSubjectIndices = new Set();
+      const matchedDetIndices = new Set();
+
+      detections.forEach((det, dIdx) => {
+        const dCx = det.x + det.w * 0.5;
+        const dCy = det.y + det.h * 0.5;
+
+        let bestIdx = -1;
+        let bestDist = 0.28;
+
+        trackedSubjects.forEach((sub, sIdx) => {
+          if (matchedSubjectIndices.has(sIdx)) return;
+          const sCx = sub.target.x + sub.target.w * 0.5;
+          const sCy = sub.target.y + sub.target.h * 0.5;
+          const dist = Math.hypot(dCx - sCx, dCy - sCy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = sIdx;
+          }
+        });
+
+        if (bestIdx !== -1) {
+          matchedSubjectIndices.add(bestIdx);
+          matchedDetIndices.add(dIdx);
+          trackedSubjects[bestIdx].target = { ...det };
+          trackedSubjects[bestIdx].missedFrames = 0;
+        }
+      });
+
+      detections.forEach((det, dIdx) => {
+        if (!matchedDetIndices.has(dIdx)) {
+          trackedSubjects.push(createSubject(det));
+        }
+      });
+
+      trackedSubjects.forEach((sub, sIdx) => {
+        if (!matchedSubjectIndices.has(sIdx)) {
+          sub.missedFrames++;
+        }
+      });
+      trackedSubjects = trackedSubjects.filter((sub) => sub.missedFrames < 18);
+    }
+
+    function stepTrackerSmoothing(dt) {
+      const alpha = CONFIG.smoothing;
+      trackedSubjects.forEach((sub) => {
+        sub.current.x += (sub.target.x - sub.current.x) * alpha;
+        sub.current.y += (sub.target.y - sub.current.y) * alpha;
+        sub.current.w += (sub.target.w - sub.current.w) * alpha;
+        sub.current.h += (sub.target.h - sub.current.h) * alpha;
+
+        const targetOpacity = sub.missedFrames > 6 ? 0 : 1;
+        sub.opacity += (targetOpacity - sub.opacity) * 0.15;
+        sub.wavePhase += dt * 3.2;
+      });
+    }
+
+    // =========================================================================
+    // 5. 顶层 2D Canvas 动漫 / RPG HUD 绘制（4 套主题 + 雷达图 + 异能波形 + 相位环）
+    // =========================================================================
+    function mapNormToScreen(nx, ny, nw, nh) {
+      const { scaleX, scaleY } = STATE.viewportMap;
+      const cw = hudCanvas.width;
+      const ch = hudCanvas.height;
+
+      const x = CONFIG.mirror ? (1 - nx - nw) : nx;
+      const y = ny;
+
+      const sx = ((x - 0.5) / scaleX + 0.5) * cw;
+      const sy = ((y - 0.5) / scaleY + 0.5) * ch;
+      const sw = (nw / scaleX) * cw;
+      const sh = (nh / scaleY) * ch;
+      return { x: sx, y: sy, w: sw, h: sh };
+    }
+
+    // 绘制切角多边形（机甲战术风格）
+    function drawChamferRect(ctx, x, y, w, h, cut) {
+      ctx.beginPath();
+      ctx.moveTo(x + cut, y);
+      ctx.lineTo(x + w - cut, y);
+      ctx.lineTo(x + w, y + cut);
+      ctx.lineTo(x + w, y + h - cut);
+      ctx.lineTo(x + w - cut, y + h);
+      ctx.lineTo(x + cut, y + h);
+      ctx.lineTo(x, y + h - cut);
+      ctx.lineTo(x, y + cut);
+      ctx.closePath();
+    }
+
+    function drawCornerBrackets(ctx, box, len) {
+      ctx.beginPath();
+      ctx.moveTo(box.x, box.y + len);
+      ctx.lineTo(box.x, box.y);
+      ctx.lineTo(box.x + len, box.y);
+
+      ctx.moveTo(box.x + box.w - len, box.y);
+      ctx.lineTo(box.x + box.w, box.y);
+      ctx.lineTo(box.x + box.w, box.y + len);
+
+      ctx.moveTo(box.x, box.y + box.h - len);
+      ctx.lineTo(box.x, box.y + box.h);
+      ctx.lineTo(box.x + len, box.y + box.h);
+
+      ctx.moveTo(box.x + box.w - len, box.y + box.h);
+      ctx.lineTo(box.x + box.w, box.y + box.h);
+      ctx.lineTo(box.x + box.w, box.y + box.h - len);
+      ctx.stroke();
+    }
+
+    // 绘制五维能力雷达图（Pentagon Stat Chart）
+    function drawRadarChart(ctx, cx, cy, radius, stats, timeSec, accentColor, S) {
+      const sides = 5;
+      const startAngle = -Math.PI / 2;
+
+      // 3 层同心五边形网格
+      ctx.lineWidth = 0.8 * S;
+      [0.35, 0.68, 1.0].forEach((rRatio) => {
+        ctx.strokeStyle = rRatio === 1.0 ? 'rgba(186, 230, 253, 0.35)' : 'rgba(148, 184, 208, 0.18)';
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const ang = startAngle + (i * Math.PI * 2) / sides;
+          const px = cx + Math.cos(ang) * radius * rRatio;
+          const py = cy + Math.sin(ang) * radius * rRatio;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      });
+
+      // 放射轴线 + 顶点属性标签
+      ctx.font = `600 ${6.8 * S}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < sides; i++) {
+        const ang = startAngle + (i * Math.PI * 2) / sides;
+        ctx.strokeStyle = 'rgba(148, 184, 208, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+        ctx.stroke();
+
+        const lx = cx + Math.cos(ang) * (radius + 9 * S);
+        const ly = cy + Math.sin(ang) * (radius + 8 * S);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+        ctx.fillText(stats[i].key, lx, ly);
+      }
+
+      // 动态呼吸的能力多边形
+      ctx.beginPath();
+      const pts = [];
+      for (let i = 0; i < sides; i++) {
+        const st = stats[i];
+        const liveVal = Math.max(20, Math.min(100, st.base + Math.sin(timeSec * st.speed + st.phase) * 5));
+        const r = (liveVal / 100) * radius;
+        const ang = startAngle + (i * Math.PI * 2) / sides;
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        pts.push([px, py]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = accentColor.replace('1)', '0.28)');
+      ctx.fill();
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 1.4 * S;
+      ctx.stroke();
+
+      // 顶点高光点
+      ctx.fillStyle = '#ffffff';
+      pts.forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(px, py, 1.6 * S, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    // 绘制异能共振双频干涉波形 + 异常脉冲刻度
+    function drawResonanceWave(ctx, x, y, w, h, phase, primaryColor, secondaryColor, S) {
+      const midY = y + h * 0.5;
+
+      // 背景参考中线与刻度
+      ctx.strokeStyle = 'rgba(148, 184, 208, 0.18)';
+      ctx.lineWidth = 0.8 * S;
+      ctx.beginPath();
+      ctx.moveTo(x, midY);
+      ctx.lineTo(x + w, midY);
+      ctx.stroke();
+
+      // 波形 1（高频主波）
+      ctx.strokeStyle = primaryColor;
+      ctx.lineWidth = 1.3 * S;
+      ctx.beginPath();
+      const steps = 44;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x + t * w;
+        const env = Math.sin(t * Math.PI); // 两端收敛包络
+        const wave = Math.sin(t * 15 - phase * 1.9) * Math.cos(t * 4.5 + phase * 0.7);
+        const py = midY + wave * (h * 0.44) * env;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 波形 2（相位偏移干涉波）
+      ctx.strokeStyle = secondaryColor;
+      ctx.lineWidth = 1.1 * S;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x + t * w;
+        const env = Math.sin(t * Math.PI);
+        const wave = Math.sin(t * 11 + phase * 1.4 + 1.2) * 0.85;
+        const py = midY + wave * (h * 0.36) * env;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 垂直异常脉冲尖峰（Anomaly Spike Ticks）
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 0.9 * S;
+      for (let k = 0; k < 5; k++) {
+        const spikeT = ((k * 0.21 + phase * 0.06) % 0.88) + 0.06;
+        const sx = x + spikeT * w;
+        const sh = (4 + Math.abs(Math.sin(phase * 2 + k * 3)) * (h * 0.38));
+        ctx.beginPath();
+        ctx.moveTo(sx, midY - sh);
+        ctx.lineTo(sx, midY + sh);
+        ctx.stroke();
+      }
+    }
+
+    // 绘制迷你旋转相位环 / 李萨如能量轨迹（Lissajous Phase Dial）
+    function drawPhaseDial(ctx, cx, cy, r, phase, freqA, freqB, color, S) {
+      // 外圈旋转虚线环
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(phase * 0.5);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 1.0 * S;
+      ctx.setLineDash([3 * S, 2.5 * S]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // 内部李萨如能量轨迹
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.15 * S;
+      ctx.beginPath();
+      const samples = 48;
+      for (let i = 0; i <= samples; i++) {
+        const a = (i / samples) * Math.PI * 2;
+        const px = cx + Math.sin(freqA * a + phase * 0.9) * (r * 0.72);
+        const py = cy + Math.sin(freqB * a) * (r * 0.72);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    function renderHUD(timeSec) {
+      const cw = hudCanvas.width;
+      const ch = hudCanvas.height;
+      hudCtx.clearRect(0, 0, cw, ch);
+
+      if (!CONFIG.showHud || trackedSubjects.length === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const S = dpr * CONFIG.hudScale;
+      const style = CONFIG.hudStyle;
+      const frameColor = CONFIG.frameColorHex;
+      const glowNorm = CONFIG.glowIntensity / 100;
+      const glowBlur = glowNorm > 0 ? (4 + glowNorm * 18) * S : 0;
+
+      // 4 套主題配色表（卡片底色與資訊強調色）
+      const THEMES = {
+        mecha: {
+          bg: 'rgba(10, 14, 20, 0.86)',
+          accent: 'rgba(56, 189, 248, 1)',
+          accent2: 'rgba(249, 115, 22, 0.85)'
+        },
+        rpg: {
+          bg: 'rgba(12, 16, 28, 0.88)',
+          accent: 'rgba(250, 204, 21, 1)',
+          accent2: 'rgba(52, 211, 153, 0.85)'
+        },
+        cyber: {
+          bg: 'rgba(4, 10, 18, 0.90)',
+          accent: 'rgba(34, 211, 238, 1)',
+          accent2: 'rgba(232, 121, 249, 0.9)'
+        },
+        glass: {
+          bg: 'rgba(20, 32, 46, 0.72)',
+          accent: 'rgba(147, 197, 253, 1)',
+          accent2: 'rgba(196, 181, 253, 0.85)'
+        }
+      };
+      const theme = THEMES[style] || THEMES.mecha;
+      const borderAccent = hexToRgbaStr(frameColor, 0.72);
+
+      trackedSubjects.forEach((sub) => {
+        if (sub.opacity < 0.02) return;
+        const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
+
+        hudCtx.save();
+        hudCtx.globalAlpha = sub.opacity;
+
+        // -----------------------------------------------------------------
+        // 1) 繪製目標鎖定框（套用自訂外框色調與發光強度）
+        // -----------------------------------------------------------------
+        const cornerLen = Math.min(26 * S, box.w * 0.24, box.h * 0.24);
+        hudCtx.save();
+        if (glowBlur > 0) {
+          hudCtx.shadowColor = hexToRgbaStr(frameColor, 0.35 + glowNorm * 0.55);
+          hudCtx.shadowBlur = glowBlur * 0.65;
+        }
+        hudCtx.strokeStyle = hexToRgbaStr(frameColor, 0.34);
+        hudCtx.lineWidth = 1.0 * S;
+        if (style === 'glass') {
+          hudCtx.beginPath();
+          hudCtx.roundRect(box.x, box.y, box.w, box.h, 12 * S);
+          hudCtx.stroke();
+        } else {
+          hudCtx.strokeRect(box.x, box.y, box.w, box.h);
+        }
+
+        // 四角銳利支架 + 側邊刻度
+        if (glowBlur > 0) {
+          hudCtx.shadowColor = hexToRgbaStr(frameColor, 0.45 + glowNorm * 0.55);
+          hudCtx.shadowBlur = glowBlur;
+        }
+        hudCtx.strokeStyle = frameColor;
+        hudCtx.lineWidth = 2.2 * S;
+        drawCornerBrackets(hudCtx, box, cornerLen);
+
+        hudCtx.fillStyle = frameColor;
+        hudCtx.fillRect(box.x - 4 * S, box.y + box.h * 0.5 - 1 * S, 4 * S, 2 * S);
+        hudCtx.fillRect(box.x + box.w, box.y + box.h * 0.5 - 1 * S, 4 * S, 2 * S);
+        hudCtx.restore();
+
+        // -----------------------------------------------------------------
+        // 2) 計算動漫 RPG HUD 卡片位置（自動避讓螢幕邊界）
+        // -----------------------------------------------------------------
+        const cardW = 266 * S;
+        const cardH = 176 * S;
+        const margin = 12 * dpr;
+
+        let cardX = box.x + box.w + 16 * S;
+        let cardY = box.y - 12 * S;
+
+        if (cardX + cardW > cw - margin) {
+          cardX = box.x - cardW - 16 * S;
+        }
+        if (cardX < margin) {
+          cardX = Math.max(margin, Math.min(cw - cardW - margin, box.x + (box.w - cardW) * 0.5));
+          cardY = box.y - cardH - 12 * S;
+        }
+        if (cardY < 54 * dpr) {
+          cardY = Math.max(54 * dpr, box.y + 8 * S);
+        }
+        if (cardY + cardH > ch - margin) {
+          cardY = Math.max(margin, ch - cardH - margin);
+        }
+
+        // 連接折線（Leader Line，套用外框色調與柔和發光）
+        hudCtx.save();
+        if (glowBlur > 0) {
+          hudCtx.shadowColor = hexToRgbaStr(frameColor, 0.35 + glowNorm * 0.45);
+          hudCtx.shadowBlur = glowBlur * 0.6;
+        }
+        hudCtx.strokeStyle = borderAccent;
+        hudCtx.lineWidth = 1.2 * S;
+        hudCtx.beginPath();
+        const fromX = cardX >= box.x + box.w ? box.x + box.w : box.x;
+        const fromY = box.y + 18 * S;
+        const toX = cardX >= box.x + box.w ? cardX : cardX + cardW;
+        const toY = cardY + 26 * S;
+        hudCtx.moveTo(fromX, fromY);
+        hudCtx.lineTo((fromX + toX) * 0.5, fromY);
+        hudCtx.lineTo(toX, toY);
+        hudCtx.stroke();
+        hudCtx.restore();
+
+        // -----------------------------------------------------------------
+        // 3) 繪製卡片容器背景（外框邊線同步套用自訂外框色調與微發光）
+        // -----------------------------------------------------------------
+        hudCtx.save();
+        if (glowBlur > 0) {
+          hudCtx.shadowColor = hexToRgbaStr(frameColor, 0.25 + glowNorm * 0.35);
+          hudCtx.shadowBlur = glowBlur * 0.55;
+        }
+        if (style === 'mecha') {
+          drawChamferRect(hudCtx, cardX, cardY, cardW, cardH, 10 * S);
+          hudCtx.fillStyle = theme.bg;
+          hudCtx.fill();
+          hudCtx.strokeStyle = borderAccent;
+          hudCtx.lineWidth = 1.35 * S;
+          hudCtx.stroke();
+
+          hudCtx.shadowBlur = 0;
+          hudCtx.fillStyle = hexToRgbaStr(frameColor, 0.2);
+          hudCtx.fillRect(cardX + 10 * S, cardY + 1 * S, cardW - 20 * S, 4 * S);
+        } else if (style === 'rpg') {
+          hudCtx.fillStyle = theme.bg;
+          hudCtx.beginPath();
+          hudCtx.roundRect(cardX, cardY, cardW, cardH, 6 * S);
+          hudCtx.fill();
+          hudCtx.strokeStyle = borderAccent;
+          hudCtx.lineWidth = 1.5 * S;
+          hudCtx.stroke();
+          hudCtx.shadowBlur = 0;
+          hudCtx.strokeStyle = hexToRgbaStr(frameColor, 0.28);
+          hudCtx.lineWidth = 0.8 * S;
+          hudCtx.strokeRect(cardX + 3.5 * S, cardY + 3.5 * S, cardW - 7 * S, cardH - 7 * S);
+        } else if (style === 'cyber') {
+          hudCtx.fillStyle = theme.bg;
+          hudCtx.fillRect(cardX, cardY, cardW, cardH);
+          hudCtx.strokeStyle = borderAccent;
+          hudCtx.lineWidth = 1.35 * S;
+          hudCtx.strokeRect(cardX, cardY, cardW, cardH);
+          hudCtx.shadowBlur = 0;
+          hudCtx.fillStyle = hexToRgbaStr(frameColor, 0.05);
+          for (let sy = cardY + 4 * S; sy < cardY + cardH; sy += 4.5 * S) {
+            hudCtx.fillRect(cardX, sy, cardW, 1 * S);
+          }
+        } else {
+          const gGrad = hudCtx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+          gGrad.addColorStop(0, 'rgba(30, 48, 68, 0.72)');
+          gGrad.addColorStop(1, 'rgba(12, 20, 32, 0.80)');
+          hudCtx.fillStyle = gGrad;
+          hudCtx.beginPath();
+          hudCtx.roundRect(cardX, cardY, cardW, cardH, 12 * S);
+          hudCtx.fill();
+          hudCtx.strokeStyle = hexToRgbaStr(frameColor, 0.55);
+          hudCtx.lineWidth = 1.2 * S;
+          hudCtx.stroke();
+        }
+        hudCtx.restore();
+
+        hudCtx.font = `700 ${8 * S}px "JetBrains Mono", monospace`;
+        hudCtx.fillStyle = sub.statusInfo.color;
+        hudCtx.fillText(sub.statusInfo.text, padX + 13 * S, statusY + 9.8 * S);
+
+        // 实时同步率读数
+        const syncVal = Math.min(99.9, Math.max(50, sub.syncBase + Math.sin(timeSec * 2.1 + sub.wavePhase) * 2.8));
+        hudCtx.font = `700 ${9 * S}px "JetBrains Mono", monospace`;
+        hudCtx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+        hudCtx.textAlign = 'right';
+        hudCtx.fillText(`SYNC ${syncVal.toFixed(1)}%`, rightX, statusY + 10 * S);
+        hudCtx.textAlign = 'left';
+
+        // -----------------------------------------------------------------
+        // 6) 中部左右分栏：左侧 5 项 RPG 属性条 + 右侧五维雷达图
+        // -----------------------------------------------------------------
+        const midTopY = cardY + 64 * S;
+        const barW = 76 * S;
+        const barH = 5.2 * S;
+        const barStartX = padX + 26 * S;
+
+        sub.stats.forEach((st, idx) => {
+          const rowY = midTopY + idx * 12.5 * S;
+          const liveVal = Math.max(15, Math.min(99, Math.round(st.base + Math.sin(timeSec * st.speed + st.phase) * 3)));
+
+          hudCtx.font = `700 ${8.5 * S}px "JetBrains Mono", monospace`;
+          hudCtx.fillStyle = 'rgba(203, 213, 225, 0.9)';
+          hudCtx.fillText(st.key, padX, rowY + 5 * S);
+
+          // 倾斜分段式 RPG 进度条
+          const segments = 10;
+          const segGap = 1.4 * S;
+          const segW = (barW - (segments - 1) * segGap) / segments;
+          const filled = Math.round((liveVal / 100) * segments);
+
+          for (let g = 0; g < segments; g++) {
+            const sx = barStartX + g * (segW + segGap);
+            const sy = rowY - 0.5 * S;
+            hudCtx.fillStyle = g < filled
+              ? (liveVal >= 85 ? sub.rankInfo.color : theme.accent)
+              : 'rgba(255, 255, 255, 0.12)';
+            hudCtx.beginPath();
+            hudCtx.moveTo(sx + 1.8 * S, sy);
+            hudCtx.lineTo(sx + segW + 1.8 * S, sy);
+            hudCtx.lineTo(sx + segW, sy + barH);
+            hudCtx.lineTo(sx, sy + barH);
+            hudCtx.closePath();
+            hudCtx.fill();
+          }
+
+          hudCtx.font = `700 ${8.5 * S}px "Rajdhani", sans-serif`;
+          hudCtx.fillStyle = '#ffffff';
+          hudCtx.fillText(String(liveVal), barStartX + barW + 6 * S, rowY + 5.2 * S);
+        });
+
+        // 右侧：五维能力雷达图
+        const radarCx = rightX - 42 * S;
+        const radarCy = midTopY + 29 * S;
+        drawRadarChart(hudCtx, radarCx, radarCy, 27 * S, sub.stats, timeSec, theme.accent, S);
+
+        // -----------------------------------------------------------------
+        // 7) 底部特殊动漫图表区：双频异能共振波形 + 迷你李萨如相位环
+        // -----------------------------------------------------------------
+        const bottomY = cardY + 132 * S;
+        hudCtx.strokeStyle = 'rgba(148, 184, 208, 0.22)';
+        hudCtx.lineWidth = 0.8 * S;
+        hudCtx.beginPath();
+        hudCtx.moveTo(padX, bottomY - 3 * S);
+        hudCtx.lineTo(rightX, bottomY - 3 * S);
+        hudCtx.stroke();
+
+        // 左侧双频异能共振波形
+        const waveW = cardW - 64 * S;
+        const waveH = 34 * S;
+        drawResonanceWave(hudCtx, padX, bottomY, waveW, waveH, sub.wavePhase, theme.accent, theme.accent2, S);
+
+        // 右侧迷你李萨如相位环
+        const dialCx = rightX - 18 * S;
+        const dialCy = bottomY + waveH * 0.5;
+        drawPhaseDial(hudCtx, dialCx, dialCy, 15.5 * S, sub.wavePhase, sub.lissFreqA, sub.lissFreqB, theme.accent2, S);
+
+        hudCtx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 6. MediaPipe AI 模型加载
+    // =========================================================================
+    function updateLoadingProgress(percent, text) {
+      loadingBox.classList.remove('hidden');
+      loadingBar.style.width = `${percent}%`;
+      loadingPercent.textContent = `${percent}%`;
+      loadingText.textContent = text;
+    }
+
+    async function initMediaPipeAI() {
+      if (STATE.aiReady) return true;
+      try {
+        updateLoadingProgress(15, '正在加载 MediaPipe WASM 运行时...');
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+
+        updateLoadingProgress(48, '正在加载人像分割模型 (Selfie Segmenter)...');
+        imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: false,
+          outputConfidenceMasks: true
+        });
+
+        updateLoadingProgress(80, '正在加载多人识别模型 (EfficientDet Lite0)...');
+        objectDetector = await ObjectDetector.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          scoreThreshold: 0.42,
+          categoryAllowlist: ['person'],
+          maxResults: 6
+        });
+
+        updateLoadingProgress(100, 'AI 视觉引擎就绪！');
+        STATE.aiReady = true;
+        return true;
+      } catch (err) {
+        console.error('MediaPipe 加载失败:', err);
+        showOverlayMessage(
+          `AI 模型加载失败（可能是网络受限）：${err.message}。你可以点击下方“进入模拟预览模式”直接体验完整动漫 HUD 效果。`,
+          true
+        );
+        loadingBox.classList.add('hidden');
+        actionButtons.classList.remove('hidden');
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 7. 主渲染循环与画布自适应
+    // =========================================================================
+    function handleResize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      glCanvas.width = Math.floor(w * dpr);
+      glCanvas.height = Math.floor(h * dpr);
+      hudCanvas.width = Math.floor(w * dpr);
+      hudCanvas.height = Math.floor(h * dpr);
+
+      if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      updateViewportMap();
+    }
+
+    function updateViewportMap() {
+      const canvasAspect = glCanvas.width / Math.max(1, glCanvas.height);
+      const videoAspect = STATE.sourceWidth / Math.max(1, STATE.sourceHeight);
+
+      let scaleX = 1.0;
+      let scaleY = 1.0;
+      if (canvasAspect > videoAspect) {
+        scaleY = videoAspect / canvasAspect;
+      } else {
+        scaleX = canvasAspect / videoAspect;
+      }
+      STATE.viewportMap.scaleX = scaleX;
+      STATE.viewportMap.scaleY = scaleY;
+    }
+
+    let prevFrameTime = performance.now();
+
+    function renderLoop(now) {
+      if (!STATE.running) return;
+      requestAnimationFrame(renderLoop);
+
+      const dt = Math.min((now - prevFrameTime) / 1000, 0.1);
+      prevFrameTime = now;
+      const timeSec = now / 1000;
+
+      STATE.frameCount++;
+      if (now - STATE.lastFpsTime >= 500) {
+        STATE.fps = Math.round((STATE.frameCount * 1000) / (now - STATE.lastFpsTime));
+        fpsCounter.textContent = `${STATE.fps} FPS`;
+        STATE.frameCount = 0;
+        STATE.lastFpsTime = now;
+      }
+
+      if (STATE.mode === 'camera' && videoEl.readyState >= 2) {
+        if (videoEl.videoWidth && videoEl.videoWidth !== STATE.sourceWidth) {
+          STATE.sourceWidth = videoEl.videoWidth;
+          STATE.sourceHeight = videoEl.videoHeight;
+          updateViewportMap();
+        }
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, videoEl);
+
+        if (videoEl.currentTime !== STATE.lastVideoTime && STATE.aiReady) {
+          STATE.lastVideoTime = videoEl.currentTime;
+          const timestampMs = performance.now();
+
+          const segResult = imageSegmenter.segmentForVideo(videoEl, timestampMs);
+          if (segResult && segResult.confidenceMasks && segResult.confidenceMasks.length > 0) {
+            const confMask = segResult.confidenceMasks[0];
+            const mw = confMask.width;
+            const mh = confMask.height;
+            const floatData = confMask.getAsFloat32Array();
+
+            if (mw !== maskWidth || mh !== maskHeight) {
+              maskWidth = mw;
+              maskHeight = mh;
+              maskBuffer = new Uint8Array(mw * mh);
+            }
+            for (let i = 0; i < floatData.length; i++) {
+              maskBuffer[i] = Math.min(255, Math.max(0, (floatData[i] * 255) | 0));
+            }
+
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, mw, mh, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, maskBuffer);
+            confMask.close();
+          }
+
+          const detResult = objectDetector.detectForVideo(videoEl, timestampMs);
+          const normDetections = [];
+          if (detResult && detResult.detections) {
+            detResult.detections.forEach((d) => {
+              const bb = d.boundingBox;
+              if (!bb) return;
+              normDetections.push({
+                x: bb.originX / STATE.sourceWidth,
+                y: bb.originY / STATE.sourceHeight,
+                w: bb.width / STATE.sourceWidth,
+                h: bb.height / STATE.sourceHeight
+              });
+            });
+          }
+          updateTracker(normDetections);
+        }
+      } else if (STATE.mode === 'simulation') {
+        const simDetections = updateSimulationFrame(timeSec);
+        updateTracker(simDetections);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, simVideoCanvas);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, simMaskCanvas);
+      // 執行 WebGL 繪製
+      gl.useProgram(glProgram);
+      gl.uniform1i(uniforms.video, 0);
+      gl.uniform1i(uniforms.mask, 1);
+      gl.uniform2f(uniforms.resolution, glCanvas.width, glCanvas.height);
+      gl.uniform2f(uniforms.videoScale, STATE.viewportMap.scaleX, STATE.viewportMap.scaleY);
+      gl.uniform3f(uniforms.bgColor, CONFIG.bgColorRGB[0], CONFIG.bgColorRGB[1], CONFIG.bgColorRGB[2]);
+      gl.uniform1f(uniforms.bgDepth, CONFIG.bgDepth);
+      gl.uniform1f(uniforms.pixelSize, CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2));
+      gl.uniform1f(uniforms.contrast, CONFIG.contrast);
+      gl.uniform1f(uniforms.exposure, CONFIG.exposure);
+      gl.uniform1f(uniforms.shaderMode, CONFIG.shaderMode);
+      gl.uniform1f(uniforms.mirror, CONFIG.mirror ? 1.0 : 0.0);
+      gl.uniform1f(uniforms.time, timeSec);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      stepTrackerSmoothing(dt);
+      renderHUD(timeSec);
+    }
+
+    // =========================================================================
+    // 8. 启动控制与 UI 交互事件绑定
+    // =========================================================================
+    function showOverlayMessage(msg, isError = false) {
+      overlayMessage.textContent = msg;
+      overlayMessage.classList.remove('hidden', 'bg-red-950/60', 'border-red-500/40', 'text-red-200', 'bg-sky-950/60', 'border-sky-500/40', 'text-sky-200');
+      if (isError) {
+        statusBadge.textContent = 'SIMULATION MODE';
+        btnSwitchMode.textContent = '切換真實攝影機';
+        enterLiveStage();
+      }
+    }
+
+    async function startCameraMode() {
+      overlayMessage.classList.add('hidden');
+      actionButtons.classList.add('hidden');
+
+      try {
+        updateLoadingProgress(5, '正在请求摄像头权限...');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        const ok = await initMediaPipeAI();
+        if (!ok) return;
+
+        STATE.mode = 'camera';
+        STATE.sourceWidth = videoEl.videoWidth || 1280;
+        STATE.sourceHeight = videoEl.videoHeight || 720;
+        updateViewportMap();
+
+        statusBadge.textContent = 'CAM + AI ACTIVE';
+        btnSwitchMode.textContent = '切换模拟模式';
+        enterLiveStage();
+      } catch (err) {
+        console.warn('摄像头启动失败:', err);
+        loadingBox.classList.add('hidden');
+        actionButtons.classList.remove('hidden');
+        showOverlayMessage(
+          '无法访问摄像头（未检测到设备或权限被拒绝）。你可以点击下方“进入模拟预览模式”直接体验完整动漫 HUD 效果。',
+          true
+        );
+      }
+    }
+
+    function startSimulationMode() {
+      if (videoEl.srcObject) {
+        videoEl.srcObject.getTracks().forEach((t) => t.stop());
+        videoEl.srcObject = null;
+      }
+      trackedSubjects = [];
+      STATE.mode = 'simulation';
+      STATE.sourceWidth = simVideoCanvas.width;
+      STATE.sourceHeight = simVideoCanvas.height;
+      updateViewportMap();
+
+      statusBadge.textContent = 'SIMULATION MODE';
+      btnSwitchMode.textContent = '切换真实摄像头';
+      enterLiveStage();
+    }
+
+    function enterLiveStage() {
+      startOverlay.classList.add('hidden');
+      if (!STATE.running) {
+        STATE.running = true;
+        prevFrameTime = performance.now();
+        requestAnimationFrame(renderLoop);
+      }
+    }
+
+    function setBgColor(hex) {
+      CONFIG.bgColorHex = hex;
+      CONFIG.bgColorRGB = hexToRgbNorm(hex);
+      document.getElementById('pickerBgColor').value = hex;
+      document.getElementById('valBgHex').textContent = hex.toUpperCase();
+
+      document.querySelectorAll('.preset-color-btn').forEach((btn) => {
+        const isMatch = btn.dataset.color.toLowerCase() === hex.toLowerCase();
+        btn.classList.toggle('border-sky-300/60', isMatch);
+        btn.classList.toggle('bg-slate-800/80', isMatch);
+        btn.classList.toggle('text-slate-100', isMatch);
+        btn.classList.toggle('border-slate-700', !isMatch);
+        btn.classList.toggle('bg-slate-900/70', !isMatch);
+        btn.classList.toggle('text-slate-300', !isMatch);
+      });
+    }
+
+    function setFrameColor(hex) {
+      CONFIG.frameColorHex = hex;
+      document.getElementById('pickerFrameColor').value = hex;
+      document.getElementById('valFrameHex').textContent = hex.toUpperCase();
+
+      document.querySelectorAll('.preset-frame-btn').forEach((btn) => {
+        const isMatch = btn.dataset.frameColor.toLowerCase() === hex.toLowerCase();
+        btn.classList.toggle('border-sky-300/60', isMatch);
+        btn.classList.toggle('bg-slate-800/80', isMatch);
+        btn.classList.toggle('text-slate-100', isMatch);
+        btn.classList.toggle('border-slate-700', !isMatch);
+        btn.classList.toggle('bg-slate-900/70', !isMatch);
+        btn.classList.toggle('text-slate-300', !isMatch);
+      });
+    }
+
+    document.getElementById('btnStartCamera').addEventListener('click', startCameraMode);
+    document.getElementById('btnStartSim').addEventListener('click', startSimulationMode);
+    document.getElementById('btnRerollStats').addEventListener('click', rerollAllSubjects);
+    btnSwitchMode.addEventListener('click', () => {
+      if (STATE.mode === 'camera') {
+        startSimulationMode();
+      } else {
+        startOverlay.classList.remove('hidden');
+        startCameraMode();
+      }
+    });
+
+    document.getElementById('btnTogglePanel').addEventListener('click', () => {
+      settingsPanel.classList.toggle('hidden');
+    });
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // 1-Bit 著色器模式切換
+    document.querySelectorAll('.shader-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        CONFIG.shaderMode = parseInt(btn.dataset.shader, 10);
+        document.querySelectorAll('.shader-mode-btn').forEach((b) => {
+          const active = parseInt(b.dataset.shader, 10) === CONFIG.shaderMode;
+          b.classList.toggle('bg-sky-500/25', active);
+          b.classList.toggle('border-sky-300/70', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-900/70', !active);
+          b.classList.toggle('border-slate-700', !active);
+          b.classList.toggle('text-slate-300', !active);
+        });
+      });
+    });
+
+    // 外框與發光控制
+    document.getElementById('pickerFrameColor').addEventListener('input', (e) => setFrameColor(e.target.value));
+    document.querySelectorAll('.preset-frame-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setFrameColor(btn.dataset.frameColor));
+    });
+    document.getElementById('sliderGlowIntensity').addEventListener('input', (e) => {
+      CONFIG.glowIntensity = parseInt(e.target.value, 10);
+      document.getElementById('valGlowIntensity').textContent = `${CONFIG.glowIntensity}%`;
+    });
+
+    // 背景色調控制
+    document.getElementById('pickerBgColor').addEventListener('input', (e) => setBgColor(e.target.value));
+    document.querySelectorAll('.preset-color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setBgColor(btn.dataset.color));
+    });
+
+    document.getElementById('sliderBgDepth').addEventListener('input', (e) => {
+      CONFIG.bgDepth = parseFloat(e.target.value);
+      document.getElementById('valBgDepth').textContent = CONFIG.bgDepth.toFixed(2);
+    });
+    document.getElementById('sliderHudScale').addEventListener('input', (e) => {
+      CONFIG.hudScale = parseFloat(e.target.value);
+      document.getElementById('valHudScale').textContent = `${CONFIG.hudScale.toFixed(2)}x`;
+    });
+
+    document.querySelectorAll('.hud-style-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        CONFIG.hudStyle = btn.dataset.style;
+        document.getElementById('valHudStyleName').textContent = HUD_STYLE_LABELS[CONFIG.hudStyle];
+        document.querySelectorAll('.hud-style-btn').forEach((b) => {
+          const active = b.dataset.style === CONFIG.hudStyle;
+          b.classList.toggle('bg-sky-500/25', active);
+          b.classList.toggle('border-sky-300/70', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('bg-slate-900/70', !active);
+          b.classList.toggle('border-slate-700', !active);
+          b.classList.toggle('text-slate-300', !active);
+        });
+      });
+    });
+
+    document.getElementById('sliderDotSize').addEventListener('input', (e) => {
+      CONFIG.dotSize = parseFloat(e.target.value);
+      document.getElementById('valDotSize').textContent = `${CONFIG.dotSize.toFixed(1)} px`;
+    });
+    document.getElementById('sliderContrast').addEventListener('input', (e) => {
+      CONFIG.contrast = parseFloat(e.target.value);
+      document.getElementById('valContrast').textContent = CONFIG.contrast.toFixed(2);
+    });
+    document.getElementById('sliderExposure').addEventListener('input', (e) => {
+      CONFIG.exposure = parseFloat(e.target.value);
+      const sign = CONFIG.exposure >= 0 ? '+' : '';
+      document.getElementById('valExposure').textContent = `${sign}${CONFIG.exposure.toFixed(2)}`;
+    });
+    document.getElementById('sliderSmooth').addEventListener('input', (e) => {
+      CONFIG.smoothing = parseFloat(e.target.value);
+      document.getElementById('valSmooth').textContent = CONFIG.smoothing.toFixed(2);
+    });
+    document.getElementById('chkMirror').addEventListener('change', (e) => {
+      CONFIG.mirror = e.target.checked;
+    });
+    document.getElementById('chkHud').addEventListener('change', (e) => {
+      CONFIG.showHud = e.target.checked;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') {
+        CONFIG.uiHidden = !CONFIG.uiHidden;
+        controlContainer.classList.toggle('ui-hidden', CONFIG.uiHidden);
+        topBar.classList.toggle('ui-hidden', CONFIG.uiHidden);
+      }
+    });
+
+    function updateClock() {
+      clockText.textContent = new Date().toTimeString().split(' ')[0];
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    window.addEventListener('resize', handleResize);
+    window.onload = () => {
+      initWebGL();
+      handleResize();
+    };
+  </script>
+</body>
+</html>

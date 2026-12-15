@@ -128,13 +128,16 @@
             1-Bit 抖色 (8×8)
           </button>
           <button data-shader="1" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-            復古像素 (4×4)
+            復古像素 (GB 4色)
           </button>
           <button data-shader="2" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
             銳利網點 (Halftone)
           </button>
           <button data-shader="3" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
             微粒抖色 (Stipple)
+          </button>
+          <button data-shader="4" class="shader-mode-btn col-span-2 py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+            ASCII 字符 (ASCII Art)
           </button>
         </div>
 
@@ -249,22 +252,39 @@
         </div>
 
         <div class="space-y-1.5">
-          <div class="flex justify-between text-slate-200">
-            <span>HUD 樣式 (Theme)</span>
-            <span id="valHudStyleName" class="font-mono-tech text-[11px] text-sky-300">機甲戰術</span>
+          <div class="flex items-center justify-between text-slate-200">
+            <span>HUD 樣式（可多選）</span>
+            <span id="valHudStyleName" class="font-mono-tech text-[11px] text-sky-300">已選 1 項</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button data-style="mecha" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
-              機甲戰術
+            <button data-hud-combine="overlay" class="hud-combine-btn py-1 px-2 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[10px] cursor-pointer transition">
+              同時疊加 (Overlay)
             </button>
-            <button data-style="rpg" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              RPG 狀態窗
+            <button data-hud-combine="mix" class="hud-combine-btn py-1 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[10px] cursor-pointer transition">
+              每人分派 (Mix)
             </button>
-            <button data-style="cyber" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              賽博終端
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-style="mmorpg" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
+              RPG 頭頂名牌
             </button>
-            <button data-style="glass" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              磨砂玻璃
+            <button data-style="versus" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              街機格鬥隊伍
+            </button>
+            <button data-style="pixel" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              像素勇者
+            </button>
+            <button data-style="phantom" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              怪盜精簡標籤
+            </button>
+            <button data-style="scouter" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              戰鬥力偵測鏡
+            </button>
+            <button data-style="arcana" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              星輝魔導頭環
+            </button>
+            <button data-style="mecha" class="hud-style-btn col-span-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
+              經典機甲資料卡 (原版)
             </button>
           </div>
         </div>
@@ -376,12 +396,13 @@
       bgDepth: 1.15,
       frameColorHex: '#e8f4ff',
       glowIntensity: 25,     // 0 ~ 100
-      shaderMode: 0,         // 0: Bayer 8x8, 1: Bayer 4x4, 2: Halftone Grid, 3: Stipple Noise
+      shaderMode: 0,         // 0: 1-Bit Bayer 8x8, 1: 復古像素 (GB 4色), 2: Halftone Grid, 3: Stipple Noise, 4: ASCII
       dotSize: 3.0,          // 1.5 ~ 10
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
       hudScale: 1.35,
-      hudStyle: 'mecha',     // 'mecha' | 'rpg' | 'cyber' | 'glass'
+      hudStyles: ['mmorpg'], // 可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
+      hudCombine: 'overlay', // 'overlay'（同時疊加） | 'mix'（每人分派不同樣式）
       smoothing: 0.18,
       mirror: true,
       showHud: true,
@@ -389,10 +410,13 @@
     };
 
     const HUD_STYLE_LABELS = {
-      mecha: '機甲戰術',
-      rpg: 'RPG 狀態窗',
-      cyber: '賽博終端',
-      glass: '磨砂玻璃'
+      mmorpg: 'RPG 頭頂名牌',
+      versus: '街機格鬥隊伍',
+      pixel: '像素勇者',
+      phantom: '怪盜精簡標籤',
+      scouter: '戰鬥力偵測鏡',
+      arcana: '星輝魔導頭環',
+      mecha: '經典機甲資料卡'
     };
 
     const STATE = {
@@ -452,6 +476,10 @@
     let uniforms = null;
     let videoTexture = null;
     let maskTexture = null;
+    let asciiTexture = null;
+    let asciiCellW = 0;
+    let asciiCellH = 0;
+    const ASCII_RAMP = ' .:-=+*#%@';   // 由暗到亮
     let maskWidth = 0;
     let maskHeight = 0;
     let maskBuffer = null;
@@ -468,7 +496,11 @@
     `;
 
     const FRAGMENT_SHADER_SRC = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
 
       uniform sampler2D u_video;
       uniform sampler2D u_mask;
@@ -482,6 +514,9 @@
       uniform float u_shaderMode;
       uniform float u_mirror;
       uniform float u_time;
+      uniform sampler2D u_asciiTex;   // 單列字符圖集
+      uniform vec2 u_asciiCell;       // 單一字符格（裝置像素）
+      uniform float u_asciiCount;
 
       varying vec2 v_texCoord;
 
@@ -517,6 +552,23 @@
         return fract(magic.z * fract(dot(p, magic.xy)));
       }
 
+      // gl_FragCoord 座標系（原點左下）轉為影像 UV
+      vec2 fragToVideoUV(vec2 px) {
+        return getCoverUV(vec2(px.x / u_resolution.x, 1.0 - px.y / u_resolution.y));
+      }
+
+      float toneMap(float luma) {
+        return clamp((luma - 0.5) * u_contrast + 0.5 + u_exposure, 0.0, 1.0);
+      }
+
+      // Game Boy 風格 4 階磷光色盤
+      vec3 retroPalette(float level) {
+        if (level < 0.5) return vec3(0.059, 0.161, 0.086);
+        if (level < 1.5) return vec3(0.188, 0.384, 0.188);
+        if (level < 2.5) return vec3(0.545, 0.675, 0.059);
+        return vec3(0.851, 0.929, 0.569);
+      }
+
       void main() {
         vec2 uv = getCoverUV(v_texCoord);
         vec3 origColor = texture2D(u_video, uv).rgb;
@@ -550,7 +602,7 @@
         float vignette = 1.0 - dot(vigPos, vigPos) * mix(0.45, 0.85, depthNorm);
         bgColor *= clamp(vignette, 0.45, 1.0);
 
-        // B. 前景人像層：銳利 1-Bit Dither & 高對比 Halftone
+        // B. 前景人像層：1-Bit / 復古像素 / Halftone / Stipple / ASCII
         vec3 colBlack = vec3(0.024, 0.031, 0.039); // #06080A
         vec3 colWhite = vec3(0.957, 0.969, 0.980); // #F4F7FA
 
@@ -559,47 +611,70 @@
         vec2 cellIndex = floor(fragPos / cellSize);
         vec2 cellCenterPx = (cellIndex + 0.5) * cellSize;
 
-        vec2 cellScreenUV = vec2(cellCenterPx.x / u_resolution.x, 1.0 - cellCenterPx.y / u_resolution.y);
-        vec2 cellVideoUV = getCoverUV(cellScreenUV);
-        vec3 cellColor = texture2D(u_video, cellVideoUV).rgb;
+        vec2 cellVideoUV = fragToVideoUV(cellCenterPx);
+        float fgLuma = toneMap(getLuma(texture2D(u_video, cellVideoUV).rgb));
 
-        float fgLuma = getLuma(cellColor);
-        fgLuma = clamp((fgLuma - 0.5) * u_contrast + 0.5 + u_exposure, 0.0, 1.0);
-
-        float bitVal = 0.0;
+        vec3 fgColor;
         if (u_shaderMode < 0.5) {
           // 模式 0：1-Bit Bayer 8x8 有序抖色
           float threshold = bayer8(cellIndex) + (0.5 / 64.0);
-          bitVal = step(threshold, fgLuma);
+          fgColor = mix(colBlack, colWhite, step(threshold, fgLuma));
         } else if (u_shaderMode < 1.5) {
-          // 模式 1：復古像素 Bayer 4x4 有序抖色
-          float threshold = bayer4(cellIndex) + (0.5 / 16.0);
-          bitVal = step(threshold, fgLuma);
+          // 模式 1：復古像素（大色塊 + 4 階色盤 + 像素格浮雕）
+          float blockSize = floor(max(6.0, cellSize * 2.5));
+          vec2 blockIndex = floor(fragPos / blockSize);
+          vec2 blockUV = fragToVideoUV((blockIndex + 0.5) * blockSize);
+          float blockLuma = toneMap(getLuma(texture2D(u_video, blockUV).rgb));
+          rawMask = texture2D(u_mask, blockUV).r;   // 輪廓也呈方塊狀
+
+          float dither = (bayer4(blockIndex) - 0.46875) * 0.6;
+          float level = clamp(floor(blockLuma * 3.0 + 0.5 + dither), 0.0, 3.0);
+          fgColor = retroPalette(level);
+
+          // 左上高光、右下陰影
+          vec2 local = fragPos - blockIndex * blockSize;
+          float edge = max(1.0, floor(blockSize * 0.12));
+          if (local.x > blockSize - edge || local.y < edge) {
+            fgColor *= 0.62;
+          } else if (local.x < edge || local.y > blockSize - edge) {
+            fgColor = mix(fgColor, vec3(0.93, 0.98, 0.75), 0.18);
+          }
         } else if (u_shaderMode < 2.5) {
           // 模式 2：銳利網點 Halftone Grid（純黑底 + 高對比抗鋸齒白圓點）
           float htSize = max(3.5, cellSize * 2.2);
           vec2 htCell = floor(fragPos / htSize);
           vec2 htCenter = (htCell + 0.5) * htSize;
-          vec2 htUV = getCoverUV(vec2(htCenter.x / u_resolution.x, 1.0 - htCenter.y / u_resolution.y));
-          float htLuma = getLuma(texture2D(u_video, htUV).rgb);
-          htLuma = clamp((htLuma - 0.5) * u_contrast + 0.5 + u_exposure, 0.0, 1.0);
+          float htLuma = toneMap(getLuma(texture2D(u_video, fragToVideoUV(htCenter)).rgb));
 
           vec2 localPos = (fragPos - htCenter) / htSize;
           float dist = length(localPos);
           float radius = pow(htLuma, 0.65) * 0.54;
           float aa = 1.15 / htSize;
-          bitVal = 1.0 - smoothstep(radius - aa, radius + aa, dist);
-        } else {
+          fgColor = mix(colBlack, colWhite, 1.0 - smoothstep(radius - aa, radius + aa, dist));
+        } else if (u_shaderMode < 3.5) {
           // 模式 3：微粒抖色 Stipple Noise（高頻交錯梯度雜訊）
           float noise = interleavedGradientNoise(cellIndex);
-          bitVal = step(noise, fgLuma);
-        }
+          fgColor = mix(colBlack, colWhite, step(noise, fgLuma));
+        } else {
+          // 模式 4：ASCII 字符（亮度決定字符密度）
+          vec2 charIndex = floor(fragPos / u_asciiCell);
+          vec2 charUV = fragToVideoUV((charIndex + 0.5) * u_asciiCell);
+          float charLuma = toneMap(getLuma(texture2D(u_video, charUV).rgb));
+          rawMask = texture2D(u_mask, charUV).r;    // 整格取遮罩，字符不被切半
 
-        vec3 fgDitherColor = mix(colBlack, colWhite, bitVal);
+          float glyph = floor(charLuma * (u_asciiCount - 1.0) + 0.5);
+          vec2 local = fragPos - charIndex * u_asciiCell;
+          vec2 atlasUV = vec2(
+            (glyph + local.x / u_asciiCell.x) / u_asciiCount,
+            1.0 - local.y / u_asciiCell.y
+          );
+          float ink = texture2D(u_asciiTex, atlasUV).r;
+          fgColor = mix(colBlack, colWhite * mix(0.72, 1.0, charLuma), ink);
+        }
 
         // C. 俐落去背遮罩混合（消除灰濛邊緣）
         float personMask = smoothstep(0.42, 0.58, rawMask);
-        vec3 finalColor = mix(bgColor, fgDitherColor, personMask);
+        vec3 finalColor = mix(bgColor, fgColor, personMask);
 
         gl_FragColor = vec4(finalColor, 1.0);
       }
@@ -654,7 +729,10 @@
         exposure: gl.getUniformLocation(glProgram, 'u_exposure'),
         shaderMode: gl.getUniformLocation(glProgram, 'u_shaderMode'),
         mirror: gl.getUniformLocation(glProgram, 'u_mirror'),
-        time: gl.getUniformLocation(glProgram, 'u_time')
+        time: gl.getUniformLocation(glProgram, 'u_time'),
+        asciiTex: gl.getUniformLocation(glProgram, 'u_asciiTex'),
+        asciiCell: gl.getUniformLocation(glProgram, 'u_asciiCell'),
+        asciiCount: gl.getUniformLocation(glProgram, 'u_asciiCount')
       };
 
       videoTexture = createTexture();
@@ -663,6 +741,12 @@
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, maskTexture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+
+      gl.activeTexture(gl.TEXTURE2);
+      asciiTexture = createTexture();
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      updateAsciiAtlas(CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2));
       return true;
     }
 
@@ -674,6 +758,33 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       return tex;
+    }
+
+    // 依字符格實際像素大小產生圖集（1:1 取樣，任何 DPR 都銳利）；大小改變時才重建
+    function updateAsciiAtlas(pixelSize) {
+      const cellH = Math.floor(Math.max(10, pixelSize * 3));
+      const cellW = Math.round(cellH * 0.6);
+      if (cellW === asciiCellW && cellH === asciiCellH) return;
+      asciiCellW = cellW;
+      asciiCellH = cellH;
+
+      const atlas = document.createElement('canvas');
+      atlas.width = cellW * ASCII_RAMP.length;
+      atlas.height = cellH;
+      const ctx = atlas.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, atlas.width, atlas.height);
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${Math.round(cellH * 0.95)}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < ASCII_RAMP.length; i++) {
+        ctx.fillText(ASCII_RAMP[i], (i + 0.5) * cellW, cellH * 0.52, cellW);
+      }
+
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, asciiTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
     }
 
     // =========================================================================
@@ -844,10 +955,14 @@
     let nextSubjectId = 1;
     let trackedSubjects = [];
 
+    const ELEMENT_COLORS = ['#f43f5e', '#38bdf8', '#facc15', '#34d399', '#c084fc', '#fb923c'];
+    const PIXEL_SKILLS = ['星輝衝擊', '瞬影連斬', '極光護盾', '超頻解放', '雷鳴突刺', '幻影步'];
+
     function rollAnimeProfile(sub) {
       const rankInfo = RANK_TABLE[Math.floor(Math.random() * RANK_TABLE.length)];
       const statusInfo = ANIME_STATUSES[Math.floor(Math.random() * ANIME_STATUSES.length)];
       sub.classTitle = ANIME_CLASSES[Math.floor(Math.random() * ANIME_CLASSES.length)];
+      sub.shortClass = sub.classTitle.split(' ').pop();
       sub.level = Math.floor(38 + Math.random() * 62); // LV. 38 ~ 99
       sub.rankInfo = rankInfo;
       sub.statusInfo = statusInfo;
@@ -858,6 +973,13 @@
         phase: Math.random() * Math.PI * 2,
         speed: 0.6 + Math.random() * 1.1
       }));
+      const avgStat = sub.stats.reduce((acc, s) => acc + s.base, 0) / sub.stats.length;
+      const rankMult = rankInfo.rank === 'EX' ? 1.85 : rankInfo.rank === 'SSS' ? 1.55 : rankInfo.rank.startsWith('S') ? 1.3 : 1.0;
+      sub.power = Math.round(sub.level * avgStat * 11 * rankMult);
+      sub.elementColor = ELEMENT_COLORS[Math.floor(Math.random() * ELEMENT_COLORS.length)];
+      sub.skillName = PIXEL_SKILLS[Math.floor(Math.random() * PIXEL_SKILLS.length)];
+      sub.hp = 0.65 + Math.random() * 0.32;
+      sub.hpLag = sub.hp;
       // 李萨如频率比（1:2, 2:3, 3:4 等，形成科幻能量环）
       const lissajousPresets = [[2, 3], [3, 4], [3, 5], [1, 3], [2, 5]];
       const preset = lissajousPresets[Math.floor(Math.random() * lissajousPresets.length)];
@@ -874,7 +996,12 @@
         current: { ...det },
         missedFrames: 0,
         opacity: 0.1,
-        wavePhase: Math.random() * 10
+        wavePhase: Math.random() * 10,
+        age: 0,
+        motion: 0,
+        combo: 0,
+        comboTimer: 0,
+        seed: Math.random() * 1000
       };
       rollAnimeProfile(sub);
       return sub;
@@ -930,15 +1057,38 @@
 
     function stepTrackerSmoothing(dt) {
       const alpha = CONFIG.smoothing;
+      const safeDt = Math.max(0.001, Math.min(0.1, dt));
       trackedSubjects.forEach((sub) => {
+        const prevCx = sub.current.x + sub.current.w * 0.5;
+        const prevCy = sub.current.y + sub.current.h * 0.5;
+
         sub.current.x += (sub.target.x - sub.current.x) * alpha;
         sub.current.y += (sub.target.y - sub.current.y) * alpha;
         sub.current.w += (sub.target.w - sub.current.w) * alpha;
         sub.current.h += (sub.target.h - sub.current.h) * alpha;
 
+        const nextCx = sub.current.x + sub.current.w * 0.5;
+        const nextCy = sub.current.y + sub.current.h * 0.5;
+        const speed = Math.hypot(nextCx - prevCx, nextCy - prevCy) / safeDt;
+        const instMotion = Math.min(1, speed * 2.4);
+        sub.motion = sub.motion * 0.85 + instMotion * 0.15;
+        sub.age += safeDt;
+
+        // 動作越大時累積連擊並略微波動血量
+        if (sub.motion > 0.24) {
+          sub.comboTimer = 1.6;
+          if (Math.random() < safeDt * 7) {
+            sub.combo = Math.min(99, (sub.combo || 0) + 1);
+          }
+        } else if (sub.comboTimer > 0) {
+          sub.comboTimer = Math.max(0, sub.comboTimer - safeDt);
+          if (sub.comboTimer === 0) sub.combo = 0;
+        }
+        sub.hpLag += (sub.hp - sub.hpLag) * Math.min(1, safeDt * 2.5);
+
         const targetOpacity = sub.missedFrames > 6 ? 0 : 1;
         sub.opacity += (targetOpacity - sub.opacity) * 0.15;
-        sub.wavePhase += dt * 3.2;
+        sub.wavePhase += safeDt * 3.2;
       });
     }
 
@@ -1153,19 +1303,527 @@
       ctx.stroke();
     }
 
+    // =========================================================================
+    // 5B. 多人精簡動漫 / 遊戲 HUD 渲染器（6 套獨立風格 + 防重疊排版）
+    // =========================================================================
+    function buildMultiHudItems(env, tagW, tagH, topFloorY) {
+      const { cw, ch, dpr, S, subjects, yOffset = 0 } = env;
+      const list = subjects || trackedSubjects;
+      const items = [];
+      list.forEach((sub) => {
+        if (sub.opacity < 0.02) return;
+        const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
+        const cx = box.x + box.w * 0.5;
+        const headR = Math.max(16 * S, Math.min(box.w * 0.24, box.h * 0.14));
+        const headY = box.y + headR * 1.15;
+        const baseY = Math.max(topFloorY, box.y - 16 * S - yOffset);
+        items.push({ sub, box, cx, headY, headR, tagY: baseY });
+      });
+      items.sort((a, b) => a.cx - b.cx);
+
+      // 水平接近時自動往上錯開高度，避免多人頭頂標籤互相重疊
+      const placed = [];
+      items.forEach((it) => {
+        let y = it.tagY;
+        for (let tries = 0; tries < 4; tries++) {
+          const hit = placed.some((p) => Math.abs(p.cx - it.cx) < tagW && Math.abs(p.y - y) < tagH);
+          if (!hit) break;
+          y -= tagH + 4 * S;
+        }
+        it.tagY = Math.max(topFloorY, Math.min(ch - 24 * dpr, y));
+        placed.push({ cx: it.cx, y: it.tagY });
+      });
+      return items;
+    }
+
+    // 1) RPG 頭頂名牌 (MMORPG)
+    function renderHudMmorpg(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
+      const bw = 118 * S;
+      const items = buildMultiHudItems(env, bw * 1.06, 28 * S, 58 * dpr);
+
+      items.forEach(({ sub, cx, tagY }) => {
+        const y = tagY + Math.sin(timeSec * 2.1 + sub.wavePhase) * 1.5 * S;
+        const left = Math.max(12 * dpr, Math.min(cw - bw - 12 * dpr, cx - bw * 0.5));
+        const midX = left + bw * 0.5;
+
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+
+        // 屬性菱形徽記
+        const dx = left + 6 * S;
+        ctx.fillStyle = sub.elementColor;
+        if (glowBlur > 0) {
+          ctx.shadowColor = sub.elementColor;
+          ctx.shadowBlur = glowBlur * 0.45;
+        }
+        ctx.beginPath();
+        ctx.moveTo(dx, y - 5.5 * S);
+        ctx.lineTo(dx + 5 * S, y);
+        ctx.lineTo(dx, y + 5.5 * S);
+        ctx.lineTo(dx - 5 * S, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // 等級 + 職業簡稱
+        ctx.font = `700 ${9.5 * S}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fillText(`LV.${sub.level} ${sub.shortClass}`, dx + 9 * S + 1, y + 1);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(`LV.${sub.level} ${sub.shortClass}`, dx + 9 * S, y);
+
+        // 細分段血條
+        const barY = y + 8 * S;
+        const barH = 5 * S;
+        ctx.fillStyle = 'rgba(9, 14, 24, 0.85)';
+        ctx.fillRect(left, barY, bw, barH);
+        const liveHp = Math.max(0.25, Math.min(1, sub.hp + Math.sin(timeSec * 1.4 + sub.wavePhase) * 0.04));
+        ctx.fillStyle = liveHp > 0.65 ? '#34d399' : '#facc15';
+        ctx.fillRect(left + 1 * S, barY + 1 * S, (bw - 2 * S) * liveHp, barH - 2 * S);
+        ctx.strokeStyle = hexToRgbaStr(frameColor, 0.7);
+        ctx.lineWidth = 0.9 * S;
+        ctx.strokeRect(left, barY, bw, barH);
+
+        // 底部小箭頭
+        ctx.fillStyle = frameColor;
+        ctx.beginPath();
+        ctx.moveTo(midX, barY + barH + 5.5 * S);
+        ctx.lineTo(midX - 4 * S, barY + barH + 1.5 * S);
+        ctx.lineTo(midX + 4 * S, barY + barH + 1.5 * S);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // 2) 街機格鬥隊伍 (Versus)
+    function renderHudVersus(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
+      const items = buildMultiHudItems(env, 70 * S, 24 * S, 74 * dpr);
+      const midX = cw * 0.5;
+
+      // 頂部共享隊伍血條（左隊 vs 右隊）
+      const barY = 16 * dpr;
+      const barH = 14 * S;
+      const timerW = 36 * S;
+      const maxBarW = Math.min(cw * 0.34, 280 * S);
+      const leftBarX = midX - timerW * 0.5 - 8 * S - maxBarW;
+      const rightBarX = midX + timerW * 0.5 + 8 * S;
+
+      let leftHp = 0.85;
+      let rightHp = 0.78;
+      if (items.length > 0) {
+        const leftTeam = items.filter((it) => it.cx < midX);
+        const rightTeam = items.filter((it) => it.cx >= midX);
+        if (leftTeam.length) leftHp = leftTeam.reduce((a, b) => a + b.sub.hp, 0) / leftTeam.length;
+        if (rightTeam.length) rightHp = rightTeam.reduce((a, b) => a + b.sub.hp, 0) / rightTeam.length;
+      }
+
+      ctx.save();
+      // 倒數計時器
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.6 * S;
+      ctx.fillRect(midX - timerW * 0.5, barY - 3 * S, timerW, barH + 8 * S);
+      ctx.strokeRect(midX - timerW * 0.5, barY - 3 * S, timerW, barH + 8 * S);
+      ctx.font = `700 ${15 * S}px "Rajdhani", sans-serif`;
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const timerVal = String(99 - (Math.floor(timeSec) % 90)).padStart(2, '0');
+      ctx.fillText(timerVal, midX, barY + barH * 0.5 + 1 * S);
+
+      // 左隊血條（由中間往左）
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(leftBarX, barY, maxBarW, barH);
+      const lg = ctx.createLinearGradient(leftBarX, 0, leftBarX + maxBarW, 0);
+      lg.addColorStop(0, '#f97316');
+      lg.addColorStop(1, '#facc15');
+      ctx.fillStyle = lg;
+      ctx.fillRect(leftBarX + maxBarW * (1 - leftHp), barY, maxBarW * leftHp, barH);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.6 * S;
+      ctx.strokeRect(leftBarX, barY, maxBarW, barH);
+
+      // 右隊血條（由中間往右）
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(rightBarX, barY, maxBarW, barH);
+      const rg = ctx.createLinearGradient(rightBarX, 0, rightBarX + maxBarW, 0);
+      rg.addColorStop(0, '#facc15');
+      rg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = rg;
+      ctx.fillRect(rightBarX, barY, maxBarW * rightHp, barH);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6 * S;
+      ctx.strokeRect(rightBarX, barY, maxBarW, barH);
+
+      ctx.font = `700 ${9 * S}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'left';
+      ctx.fillText(items.length < 2 ? 'WAITING FOR CHALLENGER' : 'TEAM RED', leftBarX, barY + barH + 10 * S);
+      ctx.textAlign = 'right';
+      ctx.fillText('TEAM BLUE', rightBarX + maxBarW, barY + barH + 10 * S);
+      ctx.restore();
+
+      // 每人頭頂 P1~Pn 指標 + 腳下光環 + 動態 COMBO
+      items.forEach(({ sub, box, cx }, idx) => {
+        const teamCol = cx < midX ? '#ef4444' : '#38bdf8';
+        const bob = Math.sin(timeSec * 5.2 + idx * 1.3) * 3 * S;
+        const ay = Math.max(58 * dpr, box.y - 6 * S) + bob;
+
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+        if (glowBlur > 0) {
+          ctx.shadowColor = teamCol;
+          ctx.shadowBlur = glowBlur * 0.55;
+        }
+        // 頭頂倒三角
+        ctx.fillStyle = teamCol;
+        ctx.beginPath();
+        ctx.moveTo(cx, ay);
+        ctx.lineTo(cx - 6.5 * S, ay - 8 * S);
+        ctx.lineTo(cx + 6.5 * S, ay - 8 * S);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = `700 ${11 * S}px "Rajdhani", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(`P${idx + 1}`, cx, ay - 11 * S);
+
+        // 腳下光環
+        ctx.strokeStyle = hexToRgbaStr(frameColor, 0.45);
+        ctx.lineWidth = 1.8 * S;
+        ctx.beginPath();
+        ctx.ellipse(cx, Math.min(ch - 10 * dpr, box.y + box.h - 4 * S), Math.min(box.w * 0.42, 62 * S), 7 * S, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 移動觸發連擊字樣
+        if (sub.combo >= 2) {
+          ctx.shadowBlur = 0;
+          ctx.font = `italic 700 ${18 * S}px "Rajdhani", sans-serif`;
+          ctx.lineWidth = 3.2 * S;
+          ctx.strokeStyle = '#09090b';
+          const comboY = box.y + box.h * 0.28;
+          ctx.strokeText(`${sub.combo} HITS!`, cx, comboY);
+          ctx.fillStyle = '#facc15';
+          ctx.fillText(`${sub.combo} HITS!`, cx, comboY);
+        }
+        ctx.restore();
+      });
+    }
+
+    // 3) 像素勇者 (Pixel Party — 頭頂像素愛心 + 底部單條共享對話框)
+    function renderHudPixel(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor } = env;
+      const stepS = Math.max(1, Math.round(S));
+      const tick = Math.floor(timeSec * 4);
+      const items = buildMultiHudItems(env, 76 * S, 28 * S, 56 * dpr);
+
+      let activeSub = items[0]?.sub || null;
+      items.forEach(({ sub, cx, tagY }, idx) => {
+        if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
+        const y = Math.round(tagY - ((tick + idx) % 2) * 2 * stepS);
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `700 ${9.5 * S}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = '#090d16';
+        ctx.fillText(`LV.${sub.level}`, cx + 1, y - 9 * S + 1);
+        ctx.fillStyle = '#facc15';
+        ctx.fillText(`LV.${sub.level}`, cx, y - 9 * S);
+
+        const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
+        ctx.font = `700 ${11 * S}px monospace`;
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText(hearts, cx, y + 3 * S);
+        ctx.restore();
+      });
+
+      // 底部單條共享 JRPG 藍底對話框
+      const dw = Math.min(cw - 28 * dpr, 580 * S);
+      const dh = 46 * S;
+      const dx = Math.round((cw - dw) * 0.5);
+      const dy = Math.round(ch - dh - 14 * dpr);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 37, 87, 0.92)';
+      ctx.fillRect(dx, dy, dw, dh);
+      ctx.strokeStyle = frameColor;
+      ctx.lineWidth = 2.4 * S;
+      ctx.strokeRect(dx + 2 * S, dy + 2 * S, dw - 4 * S, dh - 4 * S);
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+      ctx.lineWidth = 1 * S;
+      ctx.strokeRect(dx + 6 * S, dy + 6 * S, dw - 12 * S, dh - 12 * S);
+
+      const partyCount = items.length;
+      const msg = activeSub
+        ? `★ ${partyCount} 名冒險者組隊中！${activeSub.shortClass} 發動了「${activeSub.skillName}」！`
+        : '★ 偵測冒險者中...';
+      ctx.font = `700 ${11.5 * S}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, dx + 14 * S, dy + dh * 0.5);
+
+      if (tick % 2 === 0) {
+        ctx.textAlign = 'right';
+        ctx.fillText('▼', dx + dw - 12 * S, dy + dh * 0.5 + 1 * S);
+      }
+      ctx.restore();
+    }
+
+    // 4) 怪盜精簡標籤 (Phantom Tag — 頭頂斜貼黑白紅拼貼名牌 + 評級章)
+    function renderHudPhantom(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowNorm } = env;
+      const stepT = Math.floor(timeSec * 8) / 8;
+      const tw = 116 * S;
+      const th = 28 * S;
+      const items = buildMultiHudItems(env, tw * 1.05, th + 10 * S, 60 * dpr);
+      const shadowDist = (2 + glowNorm * 4) * S;
+
+      items.forEach(({ sub, box, cx, tagY }, idx) => {
+        const jx = Math.sin(stepT * 19 + sub.seed) * 1.3 * S;
+        const jy = Math.cos(stepT * 17 + sub.seed) * 1.1 * S;
+
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+
+        // 移動快速時甩出紅色斜切條
+        if (sub.motion > 0.2) {
+          ctx.fillStyle = '#e60012';
+          ctx.beginPath();
+          ctx.moveTo(box.x - 16 * S, box.y + 24 * S);
+          ctx.lineTo(box.x + 18 * S, box.y + 12 * S);
+          ctx.lineTo(box.x + 10 * S, box.y + 22 * S);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.translate(cx + jx, tagY + jy);
+        ctx.rotate(idx % 2 === 0 ? -0.09 : 0.07);
+
+        // 紅 / 白 / 黑 三層錯位貼紙
+        ctx.fillStyle = '#e60012';
+        ctx.fillRect(-tw * 0.5 + shadowDist, -th * 0.5 + shadowDist, tw, th);
+        ctx.fillStyle = frameColor;
+        ctx.fillRect(-tw * 0.5 - 1.5 * S, -th * 0.5 - 1.5 * S, tw, th);
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(-tw * 0.5, -th * 0.5, tw, th);
+
+        // 左側爆框評級章
+        const badgeW = 28 * S;
+        ctx.fillStyle = '#e60012';
+        ctx.fillRect(-tw * 0.5 - 4 * S, -th * 0.5 - 3 * S, badgeW, th + 5 * S);
+        ctx.font = `700 ${14 * S}px "Rajdhani", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sub.rankInfo.rank, -tw * 0.5 - 4 * S + badgeW * 0.5, 0.5 * S);
+
+        // 職業簡稱
+        ctx.font = `700 ${11 * S}px "Rajdhani", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(sub.shortClass, -tw * 0.5 + badgeW + 4 * S, 0.5 * S);
+        ctx.restore();
+      });
+    }
+
+    // 5) 戰鬥力偵測鏡 (Scouter — 頭部小圓準星 + 2 行懸浮 POWER 讀數)
+    function renderHudScouter(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
+      const items = buildMultiHudItems(env, 102 * S, 32 * S, 60 * dpr);
+
+      items.forEach(({ sub, cx, headY, headR, tagY }, idx) => {
+        const isEx = sub.rankInfo.rank === 'EX' || sub.rankInfo.rank === 'SSS';
+        const col = isEx ? '#f59e0b' : '#34d399';
+        const r = headR * 1.38;
+
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+        if (glowBlur > 0) {
+          ctx.shadowColor = col;
+          ctx.shadowBlur = glowBlur * 0.55;
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5 * S;
+        ctx.beginPath();
+        ctx.arc(cx, headY, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 旋轉內圈虛線
+        ctx.save();
+        ctx.translate(cx, headY);
+        ctx.rotate(timeSec * (idx % 2 === 0 ? 1.15 : -1.15));
+        ctx.strokeStyle = hexToRgbaStr(frameColor, 0.75);
+        ctx.lineWidth = 1.1 * S;
+        ctx.setLineDash([7 * S, 5 * S]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 短垂直連接線 + 2 行戰鬥力讀數
+        const labelY = Math.min(tagY, headY - r - 12 * S);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1 * S;
+        ctx.beginPath();
+        ctx.moveTo(cx, headY - r);
+        ctx.lineTo(cx, labelY + 5 * S);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `700 ${8 * S}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = col;
+        ctx.fillText(isEx ? 'OVER LIMIT' : 'POWER', cx, labelY - 9 * S);
+
+        const livePwr = Math.round(sub.power + sub.motion * 4800 + Math.sin(timeSec * 6.5 + sub.seed) * 260);
+        ctx.font = `700 ${15 * S}px "Rajdhani", sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(livePwr.toLocaleString(), cx, labelY + 4 * S);
+        ctx.restore();
+      });
+    }
+
+    // 6) 星輝魔導頭環 (Arcana Halo — 頭部小型符文光環 + 細金絲帶稱號)
+    function renderHudArcana(ctx, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
+      const gold = '#f5d08a';
+      const rw = 104 * S;
+      const items = buildMultiHudItems(env, rw * 1.05, 24 * S, 58 * dpr);
+
+      items.forEach(({ sub, cx, headY, headR, tagY }, idx) => {
+        const r = headR * 1.75;
+        ctx.save();
+        ctx.globalAlpha = sub.opacity;
+
+        // 頭後雙層旋轉符文光環
+        ctx.save();
+        ctx.translate(cx, headY);
+        if (glowBlur > 0) {
+          ctx.shadowColor = gold;
+          ctx.shadowBlur = glowBlur * 0.55;
+        }
+        ctx.strokeStyle = hexToRgbaStr(frameColor, 0.72);
+        ctx.lineWidth = 1.2 * S;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(timeSec * (idx % 2 === 0 ? 0.65 : -0.65));
+        ctx.strokeStyle = sub.elementColor;
+        ctx.lineWidth = 1.1 * S;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const x = Math.cos(a) * r * 0.82;
+          const y = Math.sin(a) * r * 0.82;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // 符文星點
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.fillStyle = i === Math.floor(timeSec * 3 + idx) % 6 ? '#ffffff' : gold;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * r * 0.91, Math.sin(a) * r * 0.91, 2 * S, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 頭頂細金絲帶稱號
+        const ry = Math.min(tagY, headY - r - 10 * S);
+        const rh = 18 * S;
+        ctx.fillStyle = 'rgba(20, 16, 46, 0.88)';
+        ctx.fillRect(cx - rw * 0.5, ry - rh * 0.5, rw, rh);
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 1.1 * S;
+        ctx.strokeRect(cx - rw * 0.5, ry - rh * 0.5, rw, rh);
+
+        ctx.font = `700 ${9 * S}px "Rajdhani", sans-serif`;
+        ctx.fillStyle = gold;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`★ ${sub.shortClass} · ${sub.rankInfo.rank}`, cx, ry + 0.5 * S);
+        ctx.restore();
+      });
+    }
+
+    const MULTI_HUD_RENDERERS = {
+      mmorpg: renderHudMmorpg,
+      versus: renderHudVersus,
+      pixel: renderHudPixel,
+      phantom: renderHudPhantom,
+      scouter: renderHudScouter,
+      arcana: renderHudArcana
+    };
+
+    const OVERHEAD_TAG_STYLES = new Set(['mmorpg', 'pixel', 'phantom', 'scouter', 'arcana']);
+
     function renderHUD(timeSec) {
       const cw = hudCanvas.width;
       const ch = hudCanvas.height;
       hudCtx.clearRect(0, 0, cw, ch);
 
-      if (!CONFIG.showHud || trackedSubjects.length === 0) return;
+      const activeStyles = CONFIG.hudStyles;
+      if (!CONFIG.showHud || trackedSubjects.length === 0 || !activeStyles || activeStyles.length === 0) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const S = dpr * CONFIG.hudScale;
-      const style = CONFIG.hudStyle;
       const frameColor = CONFIG.frameColorHex;
       const glowNorm = CONFIG.glowIntensity / 100;
       const glowBlur = glowNorm > 0 ? (4 + glowNorm * 18) * S : 0;
+
+      if (CONFIG.hudCombine === 'mix' && activeStyles.length > 1) {
+        // 每人分派模式：依人物穩定編號分配不同已選樣式
+        const buckets = new Map();
+        activeStyles.forEach((st) => buckets.set(st, []));
+        trackedSubjects.forEach((sub) => {
+          const idx = (parseInt(sub.idNum, 10) - 1) % activeStyles.length;
+          buckets.get(activeStyles[idx]).push(sub);
+        });
+        activeStyles.forEach((st) => {
+          const subs = buckets.get(st);
+          if (!subs || subs.length === 0) return;
+          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, yOffset: 0 };
+          if (MULTI_HUD_RENDERERS[st]) {
+            MULTI_HUD_RENDERERS[st](hudCtx, env);
+          } else if (st === 'mecha') {
+            renderClassicHudForSubjects(subs, env);
+          }
+        });
+        return;
+      }
+
+      // 同時疊加模式：依序繪製所有已選樣式，頭頂標籤自動垂直堆疊避讓
+      let overheadLayer = 0;
+      activeStyles.forEach((st) => {
+        const yOffset = OVERHEAD_TAG_STYLES.has(st) ? overheadLayer * 30 * S : 0;
+        if (OVERHEAD_TAG_STYLES.has(st)) overheadLayer++;
+        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, yOffset };
+        if (MULTI_HUD_RENDERERS[st]) {
+          MULTI_HUD_RENDERERS[st](hudCtx, env);
+        } else if (st === 'mecha') {
+          renderClassicHudForSubjects(trackedSubjects, env);
+        }
+      });
+    }
+
+    function renderClassicHudForSubjects(subjectsList, env) {
+      const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
+      const style = 'mecha';
 
       // 4 套主題配色表（卡片底色與資訊強調色）
       const THEMES = {
@@ -1193,7 +1851,7 @@
       const theme = THEMES[style] || THEMES.mecha;
       const borderAccent = hexToRgbaStr(frameColor, 0.72);
 
-      trackedSubjects.forEach((sub) => {
+      subjectsList.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
 
@@ -1638,7 +2296,12 @@
       gl.uniform2f(uniforms.videoScale, STATE.viewportMap.scaleX, STATE.viewportMap.scaleY);
       gl.uniform3f(uniforms.bgColor, CONFIG.bgColorRGB[0], CONFIG.bgColorRGB[1], CONFIG.bgColorRGB[2]);
       gl.uniform1f(uniforms.bgDepth, CONFIG.bgDepth);
-      gl.uniform1f(uniforms.pixelSize, CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2));
+      const pixelSize = CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2);
+      updateAsciiAtlas(pixelSize);
+      gl.uniform1f(uniforms.pixelSize, pixelSize);
+      gl.uniform1i(uniforms.asciiTex, 2);
+      gl.uniform2f(uniforms.asciiCell, asciiCellW, asciiCellH);
+      gl.uniform1f(uniforms.asciiCount, ASCII_RAMP.length);
       gl.uniform1f(uniforms.contrast, CONFIG.contrast);
       gl.uniform1f(uniforms.exposure, CONFIG.exposure);
       gl.uniform1f(uniforms.shaderMode, CONFIG.shaderMode);
@@ -1778,7 +2441,7 @@
       }
     });
 
-    // 1-Bit 著色器模式切換
+    // 著色器模式切換
     document.querySelectorAll('.shader-mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         CONFIG.shaderMode = parseInt(btn.dataset.shader, 10);
@@ -1819,12 +2482,45 @@
       document.getElementById('valHudScale').textContent = `${CONFIG.hudScale.toFixed(2)}x`;
     });
 
+    function updateHudStyleUI() {
+      const count = CONFIG.hudStyles.length;
+      const labelEl = document.getElementById('valHudStyleName');
+      if (count === 0) {
+        labelEl.textContent = '已關閉';
+      } else if (count === 1) {
+        labelEl.textContent = HUD_STYLE_LABELS[CONFIG.hudStyles[0]] || CONFIG.hudStyles[0];
+      } else {
+        labelEl.textContent = `已選 ${count} 項`;
+      }
+      document.querySelectorAll('.hud-style-btn').forEach((b) => {
+        const active = CONFIG.hudStyles.includes(b.dataset.style);
+        b.classList.toggle('bg-sky-500/25', active);
+        b.classList.toggle('border-sky-300/70', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-slate-900/70', !active);
+        b.classList.toggle('border-slate-700', !active);
+        b.classList.toggle('text-slate-300', !active);
+      });
+    }
+
     document.querySelectorAll('.hud-style-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        CONFIG.hudStyle = btn.dataset.style;
-        document.getElementById('valHudStyleName').textContent = HUD_STYLE_LABELS[CONFIG.hudStyle];
-        document.querySelectorAll('.hud-style-btn').forEach((b) => {
-          const active = b.dataset.style === CONFIG.hudStyle;
+        const st = btn.dataset.style;
+        const idx = CONFIG.hudStyles.indexOf(st);
+        if (idx >= 0) {
+          CONFIG.hudStyles.splice(idx, 1);
+        } else {
+          CONFIG.hudStyles.push(st);
+        }
+        updateHudStyleUI();
+      });
+    });
+
+    document.querySelectorAll('.hud-combine-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        CONFIG.hudCombine = btn.dataset.hudCombine;
+        document.querySelectorAll('.hud-combine-btn').forEach((b) => {
+          const active = b.dataset.hudCombine === CONFIG.hudCombine;
           b.classList.toggle('bg-sky-500/25', active);
           b.classList.toggle('border-sky-300/70', active);
           b.classList.toggle('text-white', active);

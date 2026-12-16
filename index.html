@@ -401,7 +401,7 @@
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
       hudScale: 1.35,
-      hudStyles: ['mmorpg'], // 可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
+      hudStyles: ['mmorpg', 'pixel', 'scouter', 'mecha'], // 预设开启四个；可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
       hudCombine: 'overlay', // 'overlay'（同時疊加） | 'mix'（每人分派不同樣式）
       smoothing: 0.18,
       mirror: true,
@@ -2514,6 +2514,7 @@
         b.classList.toggle('text-slate-300', !active);
       });
     }
+    updateHudStyleUI(); // 让按钮状态与 CONFIG 预设一致
 
     document.querySelectorAll('.hud-style-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

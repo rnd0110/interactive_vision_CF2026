@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNC VISION // 1-Bit 抖色與動漫 RPG 互動影像大屏</title>
+  <title>SYNC VISION // 1-Bit Dither & Anime RPG Interactive Display</title>
   <!-- Tailwind CSS -->
   <script src="./vendor/tailwind.js"></script>
   <!-- Google Fonts: Inter, JetBrains Mono, Rajdhani (机甲/游戏锐利数字字体) -->
@@ -99,17 +99,17 @@
 
   <aside id="controlContainer" class="fixed top-3 right-3 z-30 flex flex-col items-end gap-2">
     <div class="flex items-center gap-2">
-      <button id="btnFullscreen" title="切換全螢幕" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
+      <button id="btnFullscreen" title="Toggle fullscreen" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
         </svg>
-        <span class="hidden sm:inline">全螢幕</span>
+        <span class="hidden sm:inline">Fullscreen</span>
       </button>
       <button id="btnTogglePanel" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
         </svg>
-        <span>參數調試</span>
+        <span>Settings</span>
       </button>
     </div>
 
@@ -122,28 +122,28 @@
 
       <!-- 區塊 1：1-Bit 點陣著色器 -->
       <div class="space-y-2.5">
-        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">01 // 1-Bit 點陣著色器</div>
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">01 // Pixel Shader</div>
         <div class="grid grid-cols-2 gap-1.5">
           <button data-shader="0" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
-            1-Bit 抖色 (8×8)
+            1-Bit Dither (8×8)
           </button>
           <button data-shader="1" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-            復古像素 (GB 4色)
+            Retro Pixel (GB 4-Color)
           </button>
           <button data-shader="2" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-            銳利網點 (Halftone)
+            Sharp Halftone
           </button>
           <button data-shader="3" class="shader-mode-btn py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-            微粒抖色 (Stipple)
+            Stipple Dither
           </button>
           <button data-shader="4" class="shader-mode-btn col-span-2 py-1.5 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-            ASCII 字符 (ASCII Art)
+            ASCII Art
           </button>
         </div>
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>像素 / 點陣大小</span>
+            <span>Pixel / Dot Size</span>
             <span id="valDotSize" class="font-mono-tech text-sky-300">3.0 px</span>
           </div>
           <input id="sliderDotSize" type="range" min="1.5" max="10" step="0.5" value="3.0" class="w-full" />
@@ -151,7 +151,7 @@
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>人像對比度 (Contrast)</span>
+            <span>Subject Contrast</span>
             <span id="valContrast" class="font-mono-tech text-sky-300">1.35</span>
           </div>
           <input id="sliderContrast" type="range" min="0.6" max="2.5" step="0.05" value="1.35" class="w-full" />
@@ -159,7 +159,7 @@
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>1-Bit 曝光閾值 (Exposure)</span>
+            <span>1-Bit Exposure Threshold</span>
             <span id="valExposure" class="font-mono-tech text-sky-300">+0.02</span>
           </div>
           <input id="sliderExposure" type="range" min="-0.35" max="0.35" step="0.01" value="0.02" class="w-full" />
@@ -168,9 +168,9 @@
 
       <!-- 區塊 2：外框與發光 -->
       <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
-        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">02 // 外框與發光</div>
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">02 // Frame & Glow</div>
         <div class="flex items-center justify-between text-slate-200">
-          <span>外框與發光色調</span>
+          <span>Frame & Glow Color</span>
           <div class="flex items-center gap-2">
             <span id="valFrameHex" class="font-mono-tech text-[11px] text-sky-300">#E8F4FF</span>
             <input id="pickerFrameColor" type="color" value="#e8f4ff" class="w-6 h-6" />
@@ -178,28 +178,28 @@
         </div>
         <div class="grid grid-cols-3 gap-1.5">
           <button data-frame-color="#e8f4ff" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-300/60 text-[11px] text-slate-100 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#e8f4ff]"></span>冰川白
+            <span class="w-2.5 h-2.5 rounded-full bg-[#e8f4ff]"></span>Glacier White
           </button>
           <button data-frame-color="#cbd5e1" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1]"></span>銀灰
+            <span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1]"></span>Silver
           </button>
           <button data-frame-color="#7dd3fc" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#7dd3fc]"></span>冰藍
+            <span class="w-2.5 h-2.5 rounded-full bg-[#7dd3fc]"></span>Ice Blue
           </button>
           <button data-frame-color="#fbbf24" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24]"></span>琥珀金
+            <span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24]"></span>Amber Gold
           </button>
           <button data-frame-color="#fb7185" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#fb7185]"></span>緋紅
+            <span class="w-2.5 h-2.5 rounded-full bg-[#fb7185]"></span>Crimson
           </button>
           <button data-frame-color="#6ee7b7" class="preset-frame-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#6ee7b7]"></span>螢光薄荷
+            <span class="w-2.5 h-2.5 rounded-full bg-[#6ee7b7]"></span>Neon Mint
           </button>
         </div>
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>外框發光強度 (Glow)</span>
+            <span>Glow Intensity</span>
             <span id="valGlowIntensity" class="font-mono-tech text-sky-300">25%</span>
           </div>
           <input id="sliderGlowIntensity" type="range" min="0" max="100" step="1" value="25" class="w-full" />
@@ -208,9 +208,9 @@
 
       <!-- 區塊 3：背景色調 -->
       <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
-        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">03 // 背景色調</div>
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">03 // Background Tint</div>
         <div class="flex items-center justify-between text-slate-200">
-          <span>背景色調 (Tint)</span>
+          <span>Background Tint</span>
           <div class="flex items-center gap-2">
             <span id="valBgHex" class="font-mono-tech text-[11px] text-sky-300">#6C8CA1</span>
             <input id="pickerBgColor" type="color" value="#6c8ca1" class="w-6 h-6" />
@@ -218,22 +218,22 @@
         </div>
         <div class="grid grid-cols-4 gap-1.5">
           <button data-color="#6c8ca1" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-300/60 text-[11px] text-slate-100 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#6c8ca1]"></span>灰藍
+            <span class="w-2.5 h-2.5 rounded-full bg-[#6c8ca1]"></span>Gray-Blue
           </button>
           <button data-color="#3fa86b" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#3fa86b]"></span>夜視綠
+            <span class="w-2.5 h-2.5 rounded-full bg-[#3fa86b]"></span>Night-Vision Green
           </button>
           <button data-color="#2e7d8b" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#2e7d8b]"></span>深海青
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2e7d8b]"></span>Deep Teal
           </button>
           <button data-color="#7a6b8f" class="preset-color-btn py-1.5 px-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 flex items-center justify-center gap-1 cursor-pointer transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#7a6b8f]"></span>暗灰紫
+            <span class="w-2.5 h-2.5 rounded-full bg-[#7a6b8f]"></span>Dusk Purple
           </button>
         </div>
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>背景顏色深度 (Depth)</span>
+            <span>Background Depth</span>
             <span id="valBgDepth" class="font-mono-tech text-sky-300">1.15</span>
           </div>
           <input id="sliderBgDepth" type="range" min="0.2" max="2.0" step="0.05" value="1.15" class="w-full" />
@@ -242,10 +242,10 @@
 
       <!-- 區塊 4：動漫 HUD 設定 -->
       <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
-        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">04 // 動漫 HUD 設定</div>
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">04 // Anime HUD Settings</div>
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>HUD 大小 (Scale)</span>
+            <span>HUD Scale</span>
             <span id="valHudScale" class="font-mono-tech text-sky-300">1.35x</span>
           </div>
           <input id="sliderHudScale" type="range" min="0.7" max="2.0" step="0.05" value="1.35" class="w-full" />
@@ -253,45 +253,45 @@
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-slate-200">
-            <span>HUD 樣式（可多選）</span>
-            <span id="valHudStyleName" class="font-mono-tech text-[11px] text-sky-300">已選 1 項</span>
+            <span>HUD Styles (multi-select)</span>
+            <span id="valHudStyleName" class="font-mono-tech text-[11px] text-sky-300">1 selected</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button data-hud-combine="overlay" class="hud-combine-btn py-1 px-2 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[10px] cursor-pointer transition">
-              同時疊加 (Overlay)
+              Overlay (all)
             </button>
             <button data-hud-combine="mix" class="hud-combine-btn py-1 px-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[10px] cursor-pointer transition">
-              每人分派 (Mix)
+              Mix (per person)
             </button>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button data-style="mmorpg" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-sky-500/25 border border-sky-300/70 text-white font-medium text-[11px] cursor-pointer transition">
-              RPG 頭頂名牌
+              RPG Overhead Tag
             </button>
             <button data-style="versus" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              街機格鬥隊伍
+              Arcade Versus Team
             </button>
             <button data-style="pixel" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              像素勇者
+              Pixel Hero
             </button>
             <button data-style="phantom" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              怪盜精簡標籤
+              Phantom Thief Tag
             </button>
             <button data-style="scouter" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              戰鬥力偵測鏡
+              Power Scouter
             </button>
             <button data-style="arcana" class="hud-style-btn py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              星輝魔導頭環
+              Starlight Arcana Halo
             </button>
             <button data-style="mecha" class="hud-style-btn col-span-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] cursor-pointer transition">
-              經典機甲資料卡 (原版)
+              Classic Mecha Card (Original)
             </button>
           </div>
         </div>
 
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>追蹤平滑度 (Smoothing)</span>
+            <span>Tracking Smoothing</span>
             <span id="valSmooth" class="font-mono-tech text-sky-300">0.18</span>
           </div>
           <input id="sliderSmooth" type="range" min="0.05" max="0.5" step="0.01" value="0.18" class="w-full" />
@@ -301,11 +301,11 @@
       <!-- 開關選項組 -->
       <div class="grid grid-cols-2 gap-2 pt-1">
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
-          <span class="text-slate-200">畫面鏡像</span>
+          <span class="text-slate-200">Mirror View</span>
           <input id="chkMirror" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
         </label>
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
-          <span class="text-slate-200">顯示 HUD</span>
+          <span class="text-slate-200">Show HUD</span>
           <input id="chkHud" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
         </label>
       </div>
@@ -313,15 +313,15 @@
       <!-- 操作按鈕組 -->
       <div class="pt-2 border-t border-sky-300/20 grid grid-cols-2 gap-2">
         <button id="btnRerollStats" class="py-2 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-mono-tech font-semibold transition cursor-pointer">
-          重置角色屬性
+          Reroll Stats
         </button>
         <button id="btnSwitchMode" class="py-2 px-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 text-sky-100 font-mono-tech transition cursor-pointer">
-          切換模擬模式
+          Switch to Simulation
         </button>
       </div>
 
       <p class="text-[11px] text-slate-400 font-mono-tech leading-relaxed">
-        提示：按鍵盤 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> 鍵可一鍵隱藏/恢復所有控制介面，進入純淨大螢幕展示模式。
+        Tip: press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> to hide or show all controls for a clean full-screen display.
       </p>
     </div>
   </aside>
@@ -335,10 +335,10 @@
           1-BIT DITHER // ANIME RPG HUD
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          1-Bit 抖色與動漫互動大屏
+          1-Bit Dither & Anime Interactive Display
         </h1>
         <p class="text-sm text-slate-300/80 leading-relaxed">
-          灰藍影調背景結合高對比 1-Bit Bayer 抖色與銳利網點著色器，支援自訂外框發光色調與動漫 RPG 五維雷達屬性面板。
+          Gray-blue backdrop with high-contrast 1-Bit Bayer dithering and sharp halftone shaders. Custom frame glow colors and anime RPG five-stat radar panels.
         </p>
       </div>
 
@@ -348,7 +348,7 @@
       <!-- 模型載入進度區 -->
       <div id="loadingBox" class="hidden space-y-2.5">
         <div class="flex justify-between text-xs font-mono-tech text-sky-300">
-          <span id="loadingText">正在初始化 AI 視覺引擎...</span>
+          <span id="loadingText">Initializing AI vision engine...</span>
           <span id="loadingPercent">0%</span>
         </div>
         <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-sky-300/20">
@@ -362,19 +362,19 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span>開啟攝影機 (Enable Webcam)</span>
+          <span>Enable Webcam</span>
         </button>
 
         <button id="btnStartSim" class="w-full py-3 px-5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-300/35 text-sky-100 font-medium text-sm tracking-wide transition flex items-center justify-center gap-2 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
-          <span>進入模擬預覽模式 (Simulation Preview)</span>
+          <span>Simulation Preview</span>
         </button>
       </div>
 
       <div class="text-[11px] font-mono-tech text-slate-400/75 text-center leading-relaxed">
-        按鍵盤 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> 鍵隱藏介面 · 所有 AI 推論皆於本地瀏覽器執行
+        Press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> to hide the interface · All AI runs locally in your browser
       </div>
     </div>
   </div>
@@ -396,7 +396,7 @@
       bgDepth: 1.15,
       frameColorHex: '#e8f4ff',
       glowIntensity: 25,     // 0 ~ 100
-      shaderMode: 0,         // 0: 1-Bit Bayer 8x8, 1: 復古像素 (GB 4色), 2: Halftone Grid, 3: Stipple Noise, 4: ASCII
+      shaderMode: 0,         // 0: 1-Bit Bayer 8x8, 1: Retro Pixel (GB 4-Color), 2: Halftone Grid, 3: Stipple Noise, 4: ASCII
       dotSize: 3.0,          // 1.5 ~ 10
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
@@ -410,13 +410,13 @@
     };
 
     const HUD_STYLE_LABELS = {
-      mmorpg: 'RPG 頭頂名牌',
-      versus: '街機格鬥隊伍',
-      pixel: '像素勇者',
-      phantom: '怪盜精簡標籤',
-      scouter: '戰鬥力偵測鏡',
-      arcana: '星輝魔導頭環',
-      mecha: '經典機甲資料卡'
+      mmorpg: 'RPG Overhead Tag',
+      versus: 'Arcade Versus Team',
+      pixel: 'Pixel Hero',
+      phantom: 'Phantom Thief Tag',
+      scouter: 'Power Scouter',
+      arcana: 'Starlight Arcana Halo',
+      mecha: 'Classic Mecha Card'
     };
 
     const STATE = {
@@ -574,7 +574,7 @@
         vec3 origColor = texture2D(u_video, uv).rgb;
         float rawMask = texture2D(u_mask, uv).r;
 
-        // A. 背景層：高對比單色灰藍/自訂色調 + 顏色深度控制
+        // A. 背景層：高對比單色Gray-Blue/自訂色調 + 顏色深度控制
         float bgLuma = getLuma(origColor);
         float depthNorm = clamp((u_bgDepth - 0.2) / 1.8, 0.0, 1.0);
         float gamma = mix(0.62, 1.85, depthNorm);
@@ -694,7 +694,7 @@
 
     function initWebGL() {
       if (!gl) {
-        showOverlayMessage('当前浏览器不支持 WebGL，无法运行着色器渲染。', true);
+        showOverlayMessage('This browser does not support WebGL, so the shader renderer cannot run.', true);
         return false;
       }
       const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
@@ -967,7 +967,7 @@
     let trackedSubjects = [];
 
     const ELEMENT_COLORS = ['#f43f5e', '#38bdf8', '#facc15', '#34d399', '#c084fc', '#fb923c'];
-    const PIXEL_SKILLS = ['星輝衝擊', '瞬影連斬', '極光護盾', '超頻解放', '雷鳴突刺', '幻影步'];
+    const PIXEL_SKILLS = ['STARLIGHT BURST', 'SHADOW SLASH', 'AURORA SHIELD', 'OVERDRIVE', 'THUNDER THRUST', 'PHANTOM STEP'];
 
     function rollAnimeProfile(sub) {
       const rankInfo = RANK_TABLE[Math.floor(Math.random() * RANK_TABLE.length)];
@@ -1348,7 +1348,7 @@
       return items;
     }
 
-    // 1) RPG 頭頂名牌 (MMORPG)
+    // 1) RPG Overhead Tag (MMORPG)
     function renderHudMmorpg(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
       const bw = 118 * S;
@@ -1411,7 +1411,7 @@
       });
     }
 
-    // 2) 街機格鬥隊伍 (Versus)
+    // 2) Arcade Versus Team (Versus)
     function renderHudVersus(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
       const items = buildMultiHudItems(env, 70 * S, 24 * S, 74 * dpr);
@@ -1529,7 +1529,7 @@
       });
     }
 
-    // 3) 像素勇者 (Pixel Party — 頭頂像素愛心 + 底部單條共享對話框)
+    // 3) Pixel Hero (Pixel Party — 頭頂像素愛心 + 底部單條共享對話框)
     function renderHudPixel(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor } = env;
       const stepS = Math.max(1, Math.round(S));
@@ -1575,8 +1575,8 @@
 
       const partyCount = items.length;
       const msg = activeSub
-        ? `★ ${partyCount} 名冒險者組隊中！${activeSub.shortClass} 發動了「${activeSub.skillName}」！`
-        : '★ 偵測冒險者中...';
+        ? `★ PARTY OF ${partyCount}! ${activeSub.shortClass} USED "${activeSub.skillName}"!`
+        : '★ SCANNING FOR ADVENTURERS...';
       ctx.font = `700 ${11.5 * S}px "JetBrains Mono", monospace`;
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
@@ -1590,7 +1590,7 @@
       ctx.restore();
     }
 
-    // 4) 怪盜精簡標籤 (Phantom Tag — 頭頂斜貼黑白紅拼貼名牌 + 評級章)
+    // 4) Phantom Thief Tag (Phantom Tag — 頭頂斜貼黑白紅拼貼名牌 + 評級章)
     function renderHudPhantom(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowNorm } = env;
       const stepT = Math.floor(timeSec * 8) / 8;
@@ -1647,7 +1647,7 @@
       });
     }
 
-    // 5) 戰鬥力偵測鏡 (Scouter — 頭部小圓準星 + 2 行懸浮 POWER 讀數)
+    // 5) Power Scouter (Scouter — 頭部小圓準星 + 2 行懸浮 POWER 讀數)
     function renderHudScouter(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
       const items = buildMultiHudItems(env, 102 * S, 32 * S, 60 * dpr);
@@ -1706,7 +1706,7 @@
       });
     }
 
-    // 6) 星輝魔導頭環 (Arcana Halo — 頭部小型符文光環 + 細金絲帶稱號)
+    // 6) Starlight Arcana Halo (Arcana Halo — 頭部小型符文光環 + 細金絲帶稱號)
     function renderHudArcana(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
       const gold = '#f5d08a';
@@ -2138,12 +2138,12 @@
     async function initMediaPipeAI() {
       if (STATE.aiReady) return true;
       try {
-        updateLoadingProgress(15, '正在加载 MediaPipe WASM 运行时...');
+        updateLoadingProgress(15, 'Loading MediaPipe WASM runtime...');
         const vision = await FilesetResolver.forVisionTasks(
           './vendor/mediapipe/wasm'
         );
 
-        updateLoadingProgress(48, '正在加载人像分割模型 (Selfie Segmenter)...');
+        updateLoadingProgress(48, 'Loading person segmentation model (Selfie Segmenter)...');
         imageSegmenter = await ImageSegmenter.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath:
@@ -2155,7 +2155,7 @@
           outputConfidenceMasks: true
         });
 
-        updateLoadingProgress(80, '正在加载多人识别模型 (EfficientDet Lite0)...');
+        updateLoadingProgress(80, 'Loading multi-person detection model (EfficientDet Lite0)...');
         objectDetector = await ObjectDetector.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath:
@@ -2168,13 +2168,13 @@
           maxResults: 6
         });
 
-        updateLoadingProgress(100, 'AI 视觉引擎就绪！');
+        updateLoadingProgress(100, 'AI vision engine ready!');
         STATE.aiReady = true;
         return true;
       } catch (err) {
-        console.error('MediaPipe 加载失败:', err);
+        console.error('MediaPipe failed to load:', err);
         showOverlayMessage(
-          `AI 模型加载失败（可能是网络受限）：${err.message}。你可以点击下方“进入模拟预览模式”直接体验完整动漫 HUD 效果。`,
+          `AI model failed to load (the network may be restricted): ${err.message}. You can click "Simulation Preview" below to try the full anime HUD.`,
           true
         );
         loadingBox.classList.add('hidden');
@@ -2342,7 +2342,7 @@
       actionButtons.classList.add('hidden');
 
       try {
-        updateLoadingProgress(5, '正在请求摄像头权限...');
+        updateLoadingProgress(5, 'Requesting camera permission...');
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
           audio: false
@@ -2359,14 +2359,14 @@
         updateViewportMap();
 
         statusBadge.textContent = 'CAM + AI ACTIVE';
-        btnSwitchMode.textContent = '切换模拟模式';
+        btnSwitchMode.textContent = 'Switch to Simulation';
         enterLiveStage();
       } catch (err) {
-        console.warn('摄像头启动失败:', err);
+        console.warn('Camera failed to start:', err);
         loadingBox.classList.add('hidden');
         actionButtons.classList.remove('hidden');
         showOverlayMessage(
-          '无法访问摄像头（未检测到设备或权限被拒绝）。你可以点击下方“进入模拟预览模式”直接体验完整动漫 HUD 效果。',
+          'Cannot access the camera (no device found or permission denied). You can click "Simulation Preview" below to try the full anime HUD.',
           true
         );
       }
@@ -2384,7 +2384,7 @@
       updateViewportMap();
 
       statusBadge.textContent = 'SIMULATION MODE';
-      btnSwitchMode.textContent = '切换真实摄像头';
+      btnSwitchMode.textContent = 'Switch to Webcam';
       enterLiveStage();
     }
 
@@ -2498,11 +2498,11 @@
       const count = CONFIG.hudStyles.length;
       const labelEl = document.getElementById('valHudStyleName');
       if (count === 0) {
-        labelEl.textContent = '已關閉';
+        labelEl.textContent = 'None selected';
       } else if (count === 1) {
         labelEl.textContent = HUD_STYLE_LABELS[CONFIG.hudStyles[0]] || CONFIG.hudStyles[0];
       } else {
-        labelEl.textContent = `已選 ${count} 項`;
+        labelEl.textContent = `${count} selected`;
       }
       document.querySelectorAll('.hud-style-btn').forEach((b) => {
         const active = CONFIG.hudStyles.includes(b.dataset.style);
@@ -2595,12 +2595,12 @@
         .then(() => navigator.serviceWorker.ready)
         .then(() => {
           const note = document.createElement('div');
-          note.textContent = firstVisit ? '✓ 下載完成，現在可離線使用' : '✓ 可離線使用';
+          note.textContent = firstVisit ? '✓ Download complete. Ready to use offline' : '✓ Ready for offline use';
           note.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9999;padding:4px 12px;border-radius:6px;background:#0f1b24ee;color:#e8f4ff;font-size:12px;pointer-events:none';
           document.body.appendChild(note);
           setTimeout(() => note.remove(), 5000);
         })
-        .catch((err) => console.warn('離線快取失敗:', err));
+        .catch((err) => console.warn('Offline cache failed:', err));
     }
   </script>
 </body>

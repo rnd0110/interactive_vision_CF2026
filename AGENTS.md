@@ -27,6 +27,7 @@ interactive_vision_CF2026/
 
 ## 2. 硬性規範（改動前必看）
 
+0. **所有畫面文字一律使用英文**：控制面板、啟動畫面、錯誤／載入訊息，以及 HUD 畫布上顯示的任何文字（名稱、技能、播報等）都必須是英文。程式註解與本文件可維持中文。
 1. **100% 離線可用**：嚴禁在 `index.html` 引入任何外部 CDN（字體、JS、模型、圖片）。若新增或替換 `vendor/` 內檔案，**必須同步更新 `sw.js` 的 `FILES` 清單並把 `CACHE` 版本號加一**（例如 `sync-vision-v2`）。
 2. **WebGL 1.0 相容**：`glCanvas` 使用 `webgl`（非 `webgl2`），片段著色器須保持 WebGL 1.0 GLSL 語法（例如不可用非固定上限迴圈或 `texelFetch`）。
 3. **Safari 相容**：`<video id="videoEl">` 必須保留在 DOM 版面中（目前使用 `fixed w-px h-px opacity-0 pointer-events-none`），不可 `display: none`，否則 Safari 會暫停解碼。

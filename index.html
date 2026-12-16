@@ -919,16 +919,27 @@
     // =========================================================================
     // 4. 动漫 / RPG 角色数据生成与跨帧目标追踪器
     // =========================================================================
+    // 彈出名稱（full = 資料卡標題，short = 頭頂小標籤用的簡稱）
     const ANIME_CLASSES = [
-      'PHANTOM RONIN',
-      'ASTRAL MAGE',
-      'NEURAL ACE',
-      'VOID WALKER',
-      'CHRONO STRIKER',
-      'CYBER VALKYRIE',
-      'ETHER SNIPER',
-      'SHADOW PALADIN'
+      { full: 'THE CAMERA SEEKER', short: 'SEEKER' },
+      { full: 'THE CUTEST ONE', short: 'CUTEST' },
+      { full: 'THE SCREEN SPY', short: 'SPY' },
+      { full: 'THE PIXEL HUNTER', short: 'HUNTER' },
+      { full: 'THE SNEAKY SCANNER', short: 'SCANNER' },
+      { full: 'THE SHARPEST EYE', short: 'SHARPEST' },
+      { full: 'THE LITTLE DETECTIVE', short: 'DETECTIVE' },
+      { full: 'THE CURIOUS CAT', short: 'CAT' },
+      { full: 'THE FUNNY BUNNY', short: 'BUNNY' },
+      { full: 'THE MYSTERY AGENT', short: 'AGENT' }
     ];
+
+    // 優先挑選場上沒人使用的名稱，避免同框時重複
+    function pickAnimeClass(self) {
+      const used = new Set(trackedSubjects.filter((t) => t !== self).map((t) => t.classTitle));
+      const free = ANIME_CLASSES.filter((c) => !used.has(c.full));
+      const pool = free.length ? free : ANIME_CLASSES;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
 
     const ANIME_STATUSES = [
       { text: 'OVERDRIVE', color: '#f97316' },
@@ -961,8 +972,9 @@
     function rollAnimeProfile(sub) {
       const rankInfo = RANK_TABLE[Math.floor(Math.random() * RANK_TABLE.length)];
       const statusInfo = ANIME_STATUSES[Math.floor(Math.random() * ANIME_STATUSES.length)];
-      sub.classTitle = ANIME_CLASSES[Math.floor(Math.random() * ANIME_CLASSES.length)];
-      sub.shortClass = sub.classTitle.split(' ').pop();
+      const cls = pickAnimeClass(sub);
+      sub.classTitle = cls.full;
+      sub.shortClass = cls.short;
       sub.level = Math.floor(38 + Math.random() * 62); // LV. 38 ~ 99
       sub.rankInfo = rankInfo;
       sub.statusInfo = statusInfo;

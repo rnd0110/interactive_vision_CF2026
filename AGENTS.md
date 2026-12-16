@@ -48,7 +48,7 @@ interactive_vision_CF2026/
 | 全域設定 | `CONFIG` / `HUD_STYLE_LABELS` | ~393 | 含 `shaderMode` (`0–4`)、`hudStyles` (陣列多選)、`hudCombine` (`'overlay' \| 'mix'`) |
 | WebGL 著色器 | `FRAGMENT_SHADER_SRC` | ~498 | 5 種前景著色器：`0` 1-Bit 8×8、`1` 復古像素 GB 4 色、`2` Halftone 網點、`3` Stipple 微粒、`4` ASCII 字符（`u_asciiTex` 綁在 `TEXTURE2`，瀏覽器內即時產生字形圖集） |
 | 模擬預覽引擎 | `updateSimulationFrame(timeSec)` | ~808 | 無攝影機時產生 2 個移動剪影與遮罩，方便本地開發與測試 |
-| 角色與追蹤器 | `rollAnimeProfile` / `updateTracker` / `stepTrackerSmoothing` | ~961 / ~1058 | 跨幀追蹤 `trackedSubjects`，每個人物含 `unitId`, `classTitle`, `shortClass`, `level`, `rankInfo`, `statusInfo`, `stats[5]`, `power`, `hp`, `hpLag`, `elementColor`, `skillName`, `motion` (`0–1`), `combo`, `age`, `seed` |
+| 角色與追蹤器 | `rollAnimeProfile` / `updateTracker` / `stepTrackerSmoothing` | ~961 / ~1058 | 跨幀追蹤 `trackedSubjects`，每個人物含 `unitId`, `classTitle`（全名）, `shortClass`（簡稱）；名稱表為 `ANIME_CLASSES`（`{full, short}`）, `level`, `rankInfo`, `statusInfo`, `stats[5]`, `power`, `hp`, `hpLag`, `elementColor`, `skillName`, `motion` (`0–1`), `combo`, `age`, `seed` |
 | 多人 HUD 排版 | `buildMultiHudItems(env, tagW, tagH, topFloorY)` | ~1309 | 估算每人頭部位置 `(cx, headY, headR)`，左到右排序並自動垂直錯開 `tagY` |
 | 7 套 HUD 渲染器 | `MULTI_HUD_RENDERERS` / `renderHUD` / `renderClassicHudForSubjects` | ~1764–1824 | `mmorpg`（RPG 頭頂名牌）、`versus`（街機格鬥隊伍）、`pixel`（像素勇者＋底部共享對話框）、`phantom`（怪盜精簡標籤）、`scouter`（戰鬥力偵測鏡）、`arcana`（星輝魔導頭環）、`mecha`（原版經典側邊資料卡） |
 | 主迴圈 | `renderLoop(now)` | ~2208 | 攝影機／模擬更新 → WebGL 著色器繪製 → `renderHUD(timeSec)` |

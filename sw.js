@@ -1,5 +1,5 @@
 // 離線快取。更新 vendor/ 內的檔案時，請把 CACHE 版本號加一。
-const CACHE = 'sync-vision-v1';
+const CACHE = 'sync-vision-v2';
 const FILES = [
   "./",
   "./index.html",
@@ -54,6 +54,7 @@ const FILES = [
   "./vendor/mediapipe/wasm/vision_wasm_internal.wasm",
   "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js",
   "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
+  "./vendor/models/blaze_face_short_range.tflite",
   "./vendor/models/efficientdet_lite0.tflite",
   "./vendor/models/selfie_segmenter.tflite",
   "./vendor/tailwind.js"

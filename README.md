@@ -28,3 +28,15 @@ python3 -m http.server 8000
 ```
 
 再開啟 `http://localhost:8000`（無攝影機時可點「進入模擬預覽模式」測試）。
+
+## 雙螢幕展示
+
+1. 主螢幕開啟網頁，按 **Enable Webcam**，再到 **Settings → Open Display Window**。
+2. 把展示視窗拖到第二個螢幕（Chrome / Edge 允許「視窗管理」權限時會自動開過去），按 **Go Fullscreen**。按 `Esc` 離開全螢幕。
+3. 主螢幕變成控制台：設定即時同步，並顯示預覽小畫面。兩個視窗都要保持開啟、不要最小化。
+4. **Close Display Window** 回到單螢幕；**Exit** 關閉攝影機回到開始畫面。
+
+## 幀率太低時
+
+- Settings 底部的 `GPU:` 應顯示獨立顯卡（例如 NVIDIA）。若顯示 AMD / Intel 內顯：Windows「設定 → 系統 → 顯示器 → 顯示卡」把瀏覽器設為「高效能」，重開瀏覽器，並接上電源。
+- 瀏覽器需開啟硬體加速；把 Frame Glow 調到 0 也能減輕負擔。

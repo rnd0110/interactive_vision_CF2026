@@ -82,6 +82,16 @@
     }
     #topBar, #controlContainer { transition: opacity 0.25s ease; }
     .ui-hidden { opacity: 0; pointer-events: none; }
+    /* 控制台模式：展示畫面在另一個視窗，本視窗只顯示預覽 */
+    body.console #glCanvas, body.console #hudCanvas { visibility: hidden; }
+    #previewWrap { display: none; }
+    body.console #previewWrap { display: block; position: fixed; left: 12px; top: 64px; z-index: 20; width: min(960px, calc(100vw - 380px)); min-width: 280px; }
+    /* 展示視窗模式：隱藏全部控制介面 */
+    body.display #topBar, body.display #controlContainer { display: none; }
+    #displayBar { display: none; }
+    body.display #displayBar { display: flex; }
+    body.display.is-fullscreen { cursor: none; }
+    body.display.is-fullscreen #displayBar { display: none; }
   </style>
 </head>
 <body>
@@ -89,6 +99,20 @@
   <video id="videoEl" playsinline muted autoplay class="fixed w-px h-px opacity-0 pointer-events-none"></video>
   <canvas id="glCanvas" class="fixed inset-0 w-full h-full z-0"></canvas>
   <canvas id="hudCanvas" class="fixed inset-0 w-full h-full z-10 pointer-events-none"></canvas>
+
+  <div id="previewWrap" class="font-mono-tech text-xs text-sky-200">
+    <div class="flex items-center justify-between mb-2">
+      <span>DISPLAY PREVIEW</span>
+      <span id="previewInfo" class="text-sky-300/80">Waiting for display window...</span>
+    </div>
+    <canvas id="previewCanvas" width="640" height="360" class="block w-full rounded-lg border border-sky-300/30 bg-black"></canvas>
+    <button id="btnCloseDisplay" class="mt-3 py-2 px-4 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/45 text-red-200 cursor-pointer">Close Display Window</button>
+  </div>
+
+  <div id="displayBar" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 items-center gap-2 font-mono-tech text-xs whitespace-nowrap">
+    <button id="btnDisplayFullscreen" class="py-2 px-4 rounded-lg bg-sky-300 text-slate-950 font-bold cursor-pointer">Go Fullscreen (drag to the 2nd screen first)</button>
+    <button id="btnDisplayClose" class="py-2 px-4 rounded-lg bg-slate-950/85 border border-red-400/45 text-red-200 cursor-pointer">Close</button>
+  </div>
 
   <header id="topBar" class="fixed top-3 left-3 z-20 flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-950/70 border border-sky-300/30 backdrop-blur-md text-xs font-mono-tech">
     <span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>
@@ -320,6 +344,17 @@
         </button>
       </div>
 
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnOpenDisplay" class="py-2 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-mono-tech font-semibold transition cursor-pointer">
+          Open Display Window
+        </button>
+        <button id="btnExit" class="py-2 px-2.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/45 text-red-200 font-mono-tech font-semibold transition cursor-pointer">
+          Exit
+        </button>
+      </div>
+
+      <p id="gpuInfo" class="text-[11px] text-slate-400 font-mono-tech leading-relaxed break-words"></p>
+
       <p class="text-[11px] text-slate-400 font-mono-tech leading-relaxed">
         Tip: press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-sky-300/30 text-sky-200">H</kbd> to hide or show all controls for a clean full-screen display.
       </p>
@@ -384,7 +419,8 @@
     import {
       FilesetResolver,
       ImageSegmenter,
-      ObjectDetector
+      ObjectDetector,
+      FaceDetector
     } from "./vendor/mediapipe/vision_bundle.mjs";
 
     // =========================================================================
@@ -456,7 +492,7 @@
     const glCanvas = $('glCanvas');
     const hudCanvas = $('hudCanvas');
     const hudCtx = hudCanvas.getContext('2d');
-    const gl = glCanvas.getContext('webgl', { antialias: false, alpha: false });
+    const gl = glCanvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     const startOverlay = $('startOverlay');
     const overlayMessage = $('overlayMessage');
     const loadingBox = $('loadingBox');
@@ -485,6 +521,18 @@
     let maskBuffer = null;
     let imageSegmenter = null;
     let objectDetector = null;
+    let faceDetector = null;
+    let cameraFrameNo = 0;
+    let faceCursor = 0;
+    let nextRenderAt = 0;
+    const faceCanvas = document.createElement('canvas');
+    faceCanvas.width = faceCanvas.height = 192;
+    const faceCtx = faceCanvas.getContext('2d');
+
+    // 畫布解析度倍率：上限 2 倍，且寬度不超過 1920px（大螢幕由 CSS 放大，維持幀率）
+    function getDpr() {
+      return Math.min(window.devicePixelRatio || 1, 2, 1920 / Math.max(1, window.innerWidth));
+    }
 
     const VERTEX_SHADER_SRC = `
       attribute vec2 a_position;
@@ -746,7 +794,7 @@
       asciiTexture = createTexture();
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      updateAsciiAtlas(CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2));
+      updateAsciiAtlas(CONFIG.dotSize * getDpr());
       return true;
     }
 
@@ -900,6 +948,7 @@
         drawPerson(simVideoCtx, 1, false);
         drawPerson(simMaskCtx, 0.5, true);
 
+        const face = { x: cx / w, y: headY / h, h: (headR * 1.7) / h };
         const boxX = (cx - bodyW * 0.55) / w;
         const boxY = (headY - headR * 1.2) / h;
         const boxW = (bodyW * 1.1) / w;
@@ -909,7 +958,8 @@
           x: Math.max(0, boxX),
           y: Math.max(0, boxY),
           w: Math.min(1, boxW),
-          h: Math.min(1, boxH)
+          h: Math.min(1, boxH),
+          face
         });
       });
 
@@ -1007,6 +1057,9 @@
         target: { ...det },
         current: { ...det },
         missedFrames: 0,
+        faceTarget: det.face || null,
+        face: det.face ? { ...det.face } : null,
+        faceMisses: 0,
         opacity: 0.1,
         wavePhase: Math.random() * 10,
         age: 0,
@@ -1050,6 +1103,7 @@
           matchedDetIndices.add(dIdx);
           trackedSubjects[bestIdx].target = { ...det };
           trackedSubjects[bestIdx].missedFrames = 0;
+          if (det.face) trackedSubjects[bestIdx].faceTarget = det.face;
         }
       });
 
@@ -1064,7 +1118,7 @@
           sub.missedFrames++;
         }
       });
-      trackedSubjects = trackedSubjects.filter((sub) => sub.missedFrames < 18);
+      trackedSubjects = trackedSubjects.filter((sub) => sub.missedFrames < 8);
     }
 
     function stepTrackerSmoothing(dt) {
@@ -1078,6 +1132,18 @@
         sub.current.y += (sub.target.y - sub.current.y) * alpha;
         sub.current.w += (sub.target.w - sub.current.w) * alpha;
         sub.current.h += (sub.target.h - sub.current.h) * alpha;
+
+        const f = sub.faceTarget;
+        if (!f) {
+          sub.face = null;
+        } else if (!sub.face) {
+          sub.face = { ...f };
+        } else {
+          const a = Math.min(0.6, alpha * 2);
+          sub.face.x += (f.x - sub.face.x) * a;
+          sub.face.y += (f.y - sub.face.y) * a;
+          sub.face.h += (f.h - sub.face.h) * a;
+        }
 
         const nextCx = sub.current.x + sub.current.w * 0.5;
         const nextCy = sub.current.y + sub.current.h * 0.5;
@@ -1098,7 +1164,7 @@
         }
         sub.hpLag += (sub.hp - sub.hpLag) * Math.min(1, safeDt * 2.5);
 
-        const targetOpacity = sub.missedFrames > 6 ? 0 : 1;
+        const targetOpacity = sub.missedFrames > 2 ? 0 : 1;
         sub.opacity += (targetOpacity - sub.opacity) * 0.15;
         sub.wavePhase += safeDt * 3.2;
       });
@@ -1329,7 +1395,12 @@
         const headR = Math.max(16 * S, Math.min(box.w * 0.24, box.h * 0.14));
         const headY = box.y + headR * 1.15;
         const baseY = Math.max(topFloorY, box.y - 16 * S - yOffset);
-        items.push({ sub, box, cx, headY, headR, tagY: baseY });
+        let face = null;
+        if (sub.face) {
+          const p = mapNormToScreen(sub.face.x, sub.face.y, 0, sub.face.h);
+          face = { x: p.x, y: p.y - p.h * 0.08, r: Math.max(14 * S, p.h * 0.75) };
+        }
+        items.push({ sub, box, cx, headY, headR, face, tagY: baseY });
       });
       items.sort((a, b) => a.cx - b.cx);
 
@@ -1652,10 +1723,9 @@
       const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
       const items = buildMultiHudItems(env, 102 * S, 32 * S, 60 * dpr);
 
-      items.forEach(({ sub, cx, headY, headR, tagY }, idx) => {
+      items.forEach(({ sub, cx, face, tagY }, idx) => {
         const isEx = sub.rankInfo.rank === 'EX' || sub.rankInfo.rank === 'SSS';
         const col = isEx ? '#f59e0b' : '#34d399';
-        const r = headR * 1.38;
 
         ctx.save();
         ctx.globalAlpha = sub.opacity;
@@ -1663,33 +1733,38 @@
           ctx.shadowColor = col;
           ctx.shadowBlur = glowBlur * 0.55;
         }
+        if (face) {
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.5 * S;
         ctx.beginPath();
-        ctx.arc(cx, headY, r, 0, Math.PI * 2);
+        ctx.arc(face.x, face.y, face.r, 0, Math.PI * 2);
         ctx.stroke();
 
         // 旋轉內圈虛線
         ctx.save();
-        ctx.translate(cx, headY);
+        ctx.translate(face.x, face.y);
         ctx.rotate(timeSec * (idx % 2 === 0 ? 1.15 : -1.15));
         ctx.strokeStyle = hexToRgbaStr(frameColor, 0.75);
         ctx.lineWidth = 1.1 * S;
         ctx.setLineDash([7 * S, 5 * S]);
         ctx.beginPath();
-        ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+        ctx.arc(0, 0, face.r * 0.74, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
 
         // 短垂直連接線 + 2 行戰鬥力讀數
-        const labelY = Math.min(tagY, headY - r - 12 * S);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.1 * S;
-        ctx.beginPath();
-        ctx.moveTo(cx, headY - r);
-        ctx.lineTo(cx, labelY + 5 * S);
-        ctx.stroke();
+        }
+
+        const labelY = face ? Math.min(tagY, face.y - face.r - 12 * S) : tagY;
+        if (face) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.1 * S;
+          ctx.beginPath();
+          ctx.moveTo(face.x, face.y - face.r);
+          ctx.lineTo(cx, labelY + 5 * S);
+          ctx.stroke();
+        }
 
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
@@ -1713,14 +1788,15 @@
       const rw = 104 * S;
       const items = buildMultiHudItems(env, rw * 1.05, 24 * S, 58 * dpr);
 
-      items.forEach(({ sub, cx, headY, headR, tagY }, idx) => {
-        const r = headR * 1.75;
+      items.forEach(({ sub, cx, face, tagY }, idx) => {
+        const r = face ? face.r * 1.25 : 0;
         ctx.save();
         ctx.globalAlpha = sub.opacity;
 
-        // 頭後雙層旋轉符文光環
+        // 頭後雙層旋轉符文光環（偵測到臉才畫）
+        if (face) {
         ctx.save();
-        ctx.translate(cx, headY);
+        ctx.translate(face.x, face.y);
         if (glowBlur > 0) {
           ctx.shadowColor = gold;
           ctx.shadowBlur = glowBlur * 0.55;
@@ -1754,9 +1830,10 @@
           ctx.fill();
         }
         ctx.restore();
+        }
 
         // 頭頂細金絲帶稱號
-        const ry = Math.min(tagY, headY - r - 10 * S);
+        const ry = face ? Math.min(tagY, face.y - r - 10 * S) : tagY;
         const rh = 18 * S;
         ctx.fillStyle = 'rgba(20, 16, 46, 0.88)';
         ctx.fillRect(cx - rw * 0.5, ry - rh * 0.5, rw, rh);
@@ -1792,7 +1869,7 @@
       const activeStyles = CONFIG.hudStyles;
       if (!CONFIG.showHud || trackedSubjects.length === 0 || !activeStyles || activeStyles.length === 0) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getDpr();
       const S = dpr * CONFIG.hudScale;
       const frameColor = CONFIG.frameColorHex;
       const glowNorm = CONFIG.glowIntensity / 100;
@@ -2168,6 +2245,16 @@
           maxResults: 6
         });
 
+        updateLoadingProgress(92, 'Loading face detection model (BlazeFace)...');
+        faceDetector = await FaceDetector.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: './vendor/models/blaze_face_short_range.tflite',
+            delegate: 'GPU'
+          },
+          runningMode: 'IMAGE',
+          minDetectionConfidence: 0.55
+        });
+
         updateLoadingProgress(100, 'AI vision engine ready!');
         STATE.aiReady = true;
         return true;
@@ -2187,7 +2274,7 @@
     // 7. 主渲染循环与画布自适应
     // =========================================================================
     function handleResize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getDpr();
       const w = window.innerWidth;
       const h = window.innerHeight;
 
@@ -2215,11 +2302,48 @@
       STATE.viewportMap.scaleY = scaleY;
     }
 
+    // 在某人的上半身區域裁切後做人臉偵測，遠處的臉也抓得到
+    function detectNextFace() {
+      if (!faceDetector || trackedSubjects.length === 0) return;
+      const sub = trackedSubjects[faceCursor++ % trackedSubjects.length];
+      const W = STATE.sourceWidth;
+      const H = STATE.sourceHeight;
+      const b = sub.target;
+      const side = Math.min(W, H, Math.max(b.w * W * 0.9, b.h * H * 0.45));
+      const sx = Math.max(0, Math.min(W - side, (b.x + b.w / 2) * W - side / 2));
+      const sy = Math.max(0, Math.min(H - side, b.y * H - side * 0.05));
+      faceCtx.drawImage(videoEl, sx, sy, side, side, 0, 0, faceCanvas.width, faceCanvas.height);
+
+      const faces = faceDetector.detect(faceCanvas).detections || [];
+      let best = null;
+      faces.forEach((d) => {
+        const bb = d.boundingBox;
+        if (!bb) return;
+        const off = Math.abs(bb.originX + bb.width / 2 - faceCanvas.width / 2);
+        if (!best || off < best.off) best = { bb, off };
+      });
+
+      if (best) {
+        const k = side / faceCanvas.width;
+        sub.faceTarget = {
+          x: (sx + (best.bb.originX + best.bb.width / 2) * k) / W,
+          y: (sy + (best.bb.originY + best.bb.height / 2) * k) / H,
+          h: (best.bb.height * k) / H
+        };
+        sub.faceMisses = 0;
+      } else if (++sub.faceMisses >= 3) {
+        sub.faceTarget = null;
+      }
+    }
+
     let prevFrameTime = performance.now();
 
     function renderLoop(now) {
       if (!STATE.running) return;
       requestAnimationFrame(renderLoop);
+      // 最高 60 FPS，避免高刷新率螢幕重複做同樣的工作
+      if (now < nextRenderAt - 2) return;
+      nextRenderAt = Math.max(nextRenderAt + 1000 / 60, now);
 
       const dt = Math.min((now - prevFrameTime) / 1000, 0.1);
       prevFrameTime = now;
@@ -2271,6 +2395,8 @@
             confMask.close();
           }
 
+          // 人形偵測每 3 幀跑一次（中間由平滑追蹤補上）；臉部每幀輪流檢查一人
+          if (cameraFrameNo++ % 3 === 0) {
           const detResult = objectDetector.detectForVideo(videoEl, timestampMs);
           const normDetections = [];
           if (detResult && detResult.detections) {
@@ -2286,6 +2412,8 @@
             });
           }
           updateTracker(normDetections);
+          }
+          detectNextFace();
         }
       } else if (STATE.mode === 'simulation') {
         const simDetections = updateSimulationFrame(timeSec);
@@ -2308,7 +2436,7 @@
       gl.uniform2f(uniforms.videoScale, STATE.viewportMap.scaleX, STATE.viewportMap.scaleY);
       gl.uniform3f(uniforms.bgColor, CONFIG.bgColorRGB[0], CONFIG.bgColorRGB[1], CONFIG.bgColorRGB[2]);
       gl.uniform1f(uniforms.bgDepth, CONFIG.bgDepth);
-      const pixelSize = CONFIG.dotSize * Math.min(window.devicePixelRatio || 1, 2);
+      const pixelSize = CONFIG.dotSize * getDpr();
       updateAsciiAtlas(pixelSize);
       gl.uniform1f(uniforms.pixelSize, pixelSize);
       gl.uniform1i(uniforms.asciiTex, 2);
@@ -2323,6 +2451,7 @@
 
       stepTrackerSmoothing(dt);
       renderHUD(timeSec);
+      if (isDisplay) syncWithConsole(now);
     }
 
     // =========================================================================
@@ -2432,9 +2561,15 @@
 
     document.getElementById('btnStartCamera').addEventListener('click', startCameraMode);
     document.getElementById('btnStartSim').addEventListener('click', startSimulationMode);
-    document.getElementById('btnRerollStats').addEventListener('click', rerollAllSubjects);
+    document.getElementById('btnRerollStats').addEventListener('click', () => {
+      rerollCount++;
+      rerollAllSubjects();
+    });
     btnSwitchMode.addEventListener('click', () => {
-      if (STATE.mode === 'camera') {
+      if (STATE.mode === 'remote') {
+        remoteMode = remoteMode === 'camera' ? 'simulation' : 'camera';
+        btnSwitchMode.textContent = remoteMode === 'camera' ? 'Switch to Simulation' : 'Switch to Webcam';
+      } else if (STATE.mode === 'camera') {
         startSimulationMode();
       } else {
         startOverlay.classList.remove('hidden');
@@ -2582,10 +2717,158 @@
     setInterval(updateClock, 1000);
     updateClock();
 
+    // =========================================================================
+    // 9. 雙螢幕：控制台（本視窗）＋展示視窗（?display=1）
+    //    展示視窗負責攝影機、AI 與繪製；控制台只送設定、收預覽畫面
+    // =========================================================================
+    const isDisplay = new URLSearchParams(location.search).has('display');
+    const previewCanvas = $('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    let displayWin = null;
+    let displayWatch = 0;
+    let remoteMode = 'camera';
+    let rerollCount = 0;
+    let seenReroll = 0;
+    let seenMode = null;
+    let lastSync = 0;
+
+    function stopPipeline() {
+      STATE.running = false;
+      if (videoEl.srcObject) {
+        videoEl.srcObject.getTracks().forEach((t) => t.stop());
+        videoEl.srcObject = null;
+      }
+      trackedSubjects = [];
+      STATE.mode = 'idle';
+      hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+    }
+
+    function startMode(mode) {
+      if (mode === 'simulation') startSimulationMode();
+      else startCameraMode();
+    }
+
+    async function openDisplay() {
+      if (displayWin && !displayWin.closed) return displayWin.focus();
+      let features = 'popup,width=1280,height=720';
+      try {
+        // Chrome / Edge 可直接把視窗開到第二個螢幕；其他瀏覽器需手動拖過去
+        if (window.getScreenDetails) {
+          const d = await window.getScreenDetails();
+          const other = d.screens.find((sc) => sc !== d.currentScreen);
+          if (other) features = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
+        }
+      } catch (err) {
+        console.warn('Screen placement unavailable:', err);
+      }
+      remoteMode = STATE.mode === 'simulation' ? 'simulation' : 'camera';
+      displayWin = window.open('./?display=1', 'sync-vision-display', features);
+      if (!displayWin) {
+        alert('The browser blocked the display window. Allow pop-ups for this page, then click again.');
+        return;
+      }
+      stopPipeline(); // 攝影機交給展示視窗
+      STATE.mode = 'remote';
+      document.body.classList.add('console');
+      settingsPanel.classList.remove('hidden');
+      statusBadge.textContent = 'CONSOLE';
+      $('previewInfo').textContent = 'Waiting for display window...';
+      displayWatch = setInterval(() => {
+        if (displayWin && displayWin.closed) leaveConsole(true);
+      }, 400);
+    }
+
+    function leaveConsole(resume) {
+      clearInterval(displayWatch);
+      if (displayWin && !displayWin.closed) displayWin.close();
+      displayWin = null;
+      document.body.classList.remove('console');
+      STATE.mode = 'idle';
+      if (resume) startMode(remoteMode);
+    }
+
+    function exitApp() {
+      if (document.body.classList.contains('console')) leaveConsole(false);
+      stopPipeline();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      settingsPanel.classList.add('hidden');
+      overlayMessage.classList.add('hidden');
+      loadingBox.classList.add('hidden');
+      actionButtons.classList.remove('hidden');
+      startOverlay.classList.remove('hidden');
+      statusBadge.textContent = 'STANDBY';
+    }
+
+    // 控制台提供給展示視窗呼叫的介面
+    window.__syncVision = {
+      getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount }),
+      pushFrame(video, hud, fps) {
+        const h = Math.round(previewCanvas.width * video.height / video.width);
+        if (previewCanvas.height !== h) previewCanvas.height = h;
+        previewCtx.drawImage(video, 0, 0, previewCanvas.width, h);
+        previewCtx.drawImage(hud, 0, 0, previewCanvas.width, h);
+        $('previewInfo').textContent = `Display ${fps} FPS`;
+        fpsCounter.textContent = `${fps} FPS`;
+      }
+    };
+
+    // 展示視窗：同步控制台設定，並回傳預覽畫面（約每秒 12 次）
+    function syncWithConsole(now) {
+      if (now - lastSync < 80) return;
+      lastSync = now;
+      const api = window.opener && !window.opener.closed && window.opener.__syncVision;
+      if (!api) return;
+      const state = api.getState();
+      const { uiHidden, ...config } = JSON.parse(state.config);
+      Object.assign(CONFIG, config);
+      if (state.reroll !== seenReroll) {
+        seenReroll = state.reroll;
+        rerollAllSubjects();
+      }
+      if (state.mode !== seenMode) {
+        seenMode = state.mode;
+        startMode(state.mode);
+      }
+      api.pushFrame(glCanvas, hudCanvas, STATE.fps);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    $('btnOpenDisplay').addEventListener('click', openDisplay);
+    $('btnCloseDisplay').addEventListener('click', () => leaveConsole(true));
+    $('btnExit').addEventListener('click', exitApp);
+    $('btnDisplayFullscreen').addEventListener('click', toggleFullscreen);
+    $('btnDisplayClose').addEventListener('click', () => window.close());
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+    });
+    window.addEventListener('pagehide', () => {
+      if (displayWin && !displayWin.closed) displayWin.close();
+    });
+
+    function showGpuName() {
+      if (!gl) return;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      $('gpuInfo').textContent = `GPU: ${name}`;
+    }
+
     window.addEventListener('resize', handleResize);
     window.onload = () => {
       initWebGL();
       handleResize();
+      showGpuName();
+      if (isDisplay) {
+        document.body.classList.add('display');
+        const api = window.opener && window.opener.__syncVision;
+        if (api) {
+          seenMode = api.getState().mode;
+          startMode(seenMode);
+        }
+      }
     };
   </script>
   <!-- 離線支援：首次連網開啟時快取全部檔案 -->

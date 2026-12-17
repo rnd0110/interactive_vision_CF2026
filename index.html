@@ -86,6 +86,15 @@
     body.console #glCanvas, body.console #hudCanvas { visibility: hidden; }
     #previewWrap { display: none; }
     body.console #previewWrap { display: block; position: fixed; left: 12px; top: 64px; z-index: 20; width: min(960px, calc(100vw - 380px)); min-width: 280px; }
+    /* 控制台模式（視窗夠寬時）：預覽在左，設定面板佔滿右側剩餘空間、自動分欄 */
+    @media (min-width: 900px) {
+      body.console #previewWrap { width: 46vw; }
+      body.console #controlContainer { left: calc(46vw + 24px); bottom: 12px; align-items: stretch; overflow-y: auto; }
+      body.console #controlContainer > div:first-child { justify-content: flex-end; }
+      body.console #settingsPanel { width: auto; max-height: none; overflow: visible; flex-shrink: 0; columns: 250px; column-gap: 20px; zoom: 1.15; }
+      body.console #settingsPanel > * { break-inside: avoid; }
+      body.console #settingsPanel > :first-child { column-span: all; }
+    }
     /* 展示視窗模式：隱藏全部控制介面 */
     body.display #topBar, body.display #controlContainer { display: none; }
     #displayBar { display: none; }

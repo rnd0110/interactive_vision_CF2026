@@ -1395,7 +1395,7 @@
     // =========================================================================
     // 頭頂資訊固定「欄位」：每個已選的頭頂樣式佔一個欄位（env.slot），欄位高度依人物大小統一縮放
     function overheadScale(box, S) {
-      return Math.max(1.3, Math.min(2.4, (box.w * 0.25) / (44 * S)));
+      return Math.max(1.1, Math.min(1.8, (box.w * 0.2) / (44 * S)));
     }
     // 頭頂堆疊：每人維護一個「目前最上緣 Y」，每個樣式把自己的區塊畫在其上並更新最上緣，
     // 間距 = 字體大小的 1/6，會隨字體即時縮放。
@@ -1453,7 +1453,7 @@
     function renderHudMmorpg(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
       const bw = 118 * S;
-      const items = buildMultiHudItems(env, bw * 1.06, 28 * S, 58 * dpr, 8 * S);
+      const items = buildMultiHudItems(env, bw * 1.06, 28 * S, 58 * dpr, 14 * S);
 
       items.forEach(({ sub, cx, tagY }) => {
         const y = tagY + Math.sin(timeSec * 2.1 + sub.wavePhase) * 1.5 * S;
@@ -1649,9 +1649,9 @@
         const eH = textExt(ctx, heartFont, hearts);
         const eL = textExt(ctx, lvFont, lvText);
         const gap = (9.5 * S * m) / 6;
-        const heartsBase = stackTop(env, sub, box) - eH.desc;
+        const heartsBase = stackTop(env, sub, box) - eH.desc - (9.5 * S * m) / 4;
         const lvBase = heartsBase - eH.asc - gap;
-        stackSet(env, sub, lvBase - eL.asc - gap);
+        stackSet(env, sub, lvBase - eL.asc - (15 * S * m) / 8);
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
@@ -1933,6 +1933,7 @@
           } else if (st === 'mecha') {
             renderClassicHudForSubjects(subs, env);
           }
+          subs.forEach((sub) => { sub._ovTop = env.stack.get(sub); });
         });
         return;
       }
@@ -1947,6 +1948,7 @@
           renderClassicHudForSubjects(trackedSubjects, env);
         }
       });
+      trackedSubjects.forEach((sub) => { sub._ovTop = stack.get(sub); });
     }
 
     function renderClassicHudForSubjects(subjectsList, env) {
@@ -2033,6 +2035,15 @@
         const personBoxes = subjectsList
           .filter((o) => o.opacity >= 0.02)
           .map((o) => mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h));
+        // 頭頂標籤區域（上一幀量得）也視為障礙，卡片不可蓋到
+        subjectsList.forEach((o) => {
+          if (o.opacity < 0.02 || o._ovTop === undefined) return;
+          const ob = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
+          const tw = Math.max(ob.w * 0.5, 130 * S);
+          if (o._ovTop < ob.y - 8 * S) {
+            personBoxes.push({ x: ob.x + ob.w * 0.5 - tw * 0.5, y: o._ovTop, w: tw, h: ob.y - o._ovTop });
+          }
+        });
         const topY = 54 * dpr;
         const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
         const clampY = (y) => Math.max(topY, Math.min(ch - cardH - margin, y));

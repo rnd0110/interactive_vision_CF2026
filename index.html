@@ -197,6 +197,15 @@
           </div>
           <input id="sliderExposure" type="range" min="-0.35" max="0.35" step="0.01" value="0.02" class="w-full" />
         </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Camera Exposure (webcam)</span>
+            <span id="valCamExposure" class="font-mono-tech text-sky-300">--</span>
+          </div>
+          <input id="sliderCamExposure" type="range" min="-2" max="2" step="0.25" value="0" disabled class="w-full opacity-50" />
+          <div id="camExposureNote" class="text-[10px] text-slate-400">Available after the webcam starts.</div>
+        </div>
       </div>
 
       <!-- 區塊 2：外框與發光 -->
@@ -546,6 +555,8 @@
     let objectDetector = null;
     let faceDetector = null;
     let cameraFrameNo = 0;
+    let lastUploadedVideoTime = -1;
+    let hudFrameNo = 0;
     let faceCursor = 0;
     let nextRenderAt = 0;
     const faceCanvas = document.createElement('canvas');
@@ -1996,7 +2007,6 @@
       const theme = THEMES[style] || THEMES.mecha;
       const borderAccent = hexToRgbaStr(frameColor, 0.72);
 
-      const placedCards = [];
       subjectsList.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
@@ -2044,82 +2054,22 @@
         const cardH = 176 * S;
         const margin = 12 * dpr;
 
-        // 規則：1) 不可蓋到任何人物框；2) 盡量不完全蓋住別人的卡片（重疊 ≤ 1/4 可接受）
-        // 候選位置為一組可滑動的網格（自身左右側垂直滑動＋畫面上下邊緣水平滑動），
-        // 目標位置有遲滯（偏好維持現狀），實際位置以緩動追趕，避免突然跳位。
-        const personBoxes = subjectsList
-          .filter((o) => o.opacity >= 0.02)
-          .map((o) => {
-            // 只避開人物本體（框內中央核心區），允許卡片侵入外框邊緣
-            const r = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
-            return { x: r.x + r.w * 0.22, y: r.y + r.h * 0.04, w: r.w * 0.56, h: r.h * 0.96 };
-          });
-        // 頭頂標籤區域（上一幀量得）也視為障礙，但權重較輕
-        const tagBoxes = [];
-        subjectsList.forEach((o) => {
-          if (o.opacity < 0.02 || o._ovTop === undefined) return;
-          const ob = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
-          const tw = Math.max(ob.w * 0.5, 130 * S);
-          if (o._ovTop < ob.y - 8 * S) {
-            tagBoxes.push({ x: ob.x + ob.w * 0.5 - tw * 0.5, y: o._ovTop, w: tw, h: ob.y - o._ovTop });
-          }
-        });
-        const topY = 54 * dpr;
-        const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
-        const clampY = (y) => Math.max(topY, Math.min(ch - cardH - margin, y));
-        const cands = [];
-        for (let k = 0; k <= 4; k++) {
-          const yy = box.y - 12 * S + (k - 1) * cardH * 0.35;
-          cands.push({ x: box.x + box.w + 16 * S, y: yy });
-          cands.push({ x: box.x - cardW - 16 * S, y: yy });
+        let cardX = box.x + box.w + 16 * S;
+        let cardY = box.y - 12 * S;
+
+        if (cardX + cardW > cw - margin) {
+          cardX = box.x - cardW - 16 * S;
         }
-        for (let k = 0; k <= 8; k++) {
-          const xx = margin + (cw - cardW - 2 * margin) * (k / 8);
-          cands.push({ x: xx, y: topY });
-          cands.push({ x: xx, y: ch - cardH - margin });
+        if (cardX < margin) {
+          cardX = Math.max(margin, Math.min(cw - cardW - margin, box.x + (box.w - cardW) * 0.5));
+          cardY = box.y - cardH - 12 * S;
         }
-        const cardArea = cardW * cardH;
-        const ownCx = box.x + box.w * 0.5;
-        const ownCy = box.y + box.h * 0.5;
-        const prev = sub._cardTarget;
-        let best = null;
-        cands.forEach((c0) => {
-          const c = { x: clampX(c0.x), y: clampY(c0.y) };
-          let personOv = 0;
-          personBoxes.forEach((pb) => {
-            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
-            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
-            if (w > 0 && h > 0) personOv += w * h;
-          });
-          let tagOv = 0;
-          tagBoxes.forEach((pb) => {
-            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
-            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
-            if (w > 0 && h > 0) tagOv += w * h;
-          });
-          let cardOv = 0;
-          placedCards.forEach((pc) => {
-            const w = Math.min(c.x + cardW, pc.x + pc.w) - Math.max(c.x, pc.x);
-            const h = Math.min(c.y + cardH, pc.y + pc.h) - Math.max(c.y, pc.y);
-            if (w > 0 && h > 0) cardOv += w * h;
-          });
-          const excess = Math.max(0, cardOv - cardArea * 0.25);
-          const distOwn = Math.hypot(c.x + cardW * 0.5 - ownCx, c.y + cardH * 0.5 - ownCy);
-          const distPrev = prev ? Math.hypot(c.x - prev.x, c.y - prev.y) : 0;
-          const score =
-            personOv * 12 + tagOv * 2 + excess * 6 + cardOv * 0.4 + distOwn * 60 * S + distPrev * 45 * S;
-          if (!best || score < best.score) best = { score, x: c.x, y: c.y };
-        });
-        sub._cardTarget = { x: best.x, y: best.y };
-        if (!sub._cardPos) {
-          sub._cardPos = { x: best.x, y: best.y };
-        } else {
-          sub._cardPos.x += (best.x - sub._cardPos.x) * 0.07;
-          sub._cardPos.y += (best.y - sub._cardPos.y) * 0.07;
+        if (cardY < 54 * dpr) {
+          cardY = Math.max(54 * dpr, box.y + 8 * S);
         }
-        const cardX = sub._cardPos.x;
-        const cardY = sub._cardPos.y;
-        placedCards.push({ x: cardX, y: cardY, w: cardW, h: cardH });
+        if (cardY + cardH > ch - margin) {
+          cardY = Math.max(margin, ch - cardH - margin);
+        }
 
         // 連接折線（Leader Line，套用外框色調與柔和發光）
         hudCtx.save();
@@ -2130,22 +2080,13 @@
         hudCtx.strokeStyle = borderAccent;
         hudCtx.lineWidth = 1.2 * S;
         hudCtx.beginPath();
-        // 連接線：永遠從人物框「外緣」連到卡片，不穿進人物框
-        if (cardX >= box.x + box.w || cardX + cardW <= box.x) {
-          const onRight = cardX >= box.x + box.w;
-          const fromX = onRight ? box.x + box.w : box.x;
-          const fromY = box.y + 18 * S;
-          const toX = onRight ? cardX : cardX + cardW;
-          const toY = cardY + 26 * S;
-          hudCtx.moveTo(fromX, fromY);
-          hudCtx.lineTo((fromX + toX) * 0.5, fromY);
-          hudCtx.lineTo(toX, toY);
-        } else if (cardY + cardH <= box.y || cardY >= box.y + box.h) {
-          const above = cardY + cardH <= box.y;
-          const lx = Math.max(cardX + 12 * S, Math.min(cardX + cardW - 12 * S, box.x + box.w * 0.5));
-          hudCtx.moveTo(lx, above ? box.y : box.y + box.h);
-          hudCtx.lineTo(lx, above ? cardY + cardH : cardY);
-        }
+        const fromX = cardX >= box.x + box.w ? box.x + box.w : box.x;
+        const fromY = box.y + 18 * S;
+        const toX = cardX >= box.x + box.w ? cardX : cardX + cardW;
+        const toY = cardY + 26 * S;
+        hudCtx.moveTo(fromX, fromY);
+        hudCtx.lineTo((fromX + toX) * 0.5, fromY);
+        hudCtx.lineTo(toX, toY);
         hudCtx.stroke();
         hudCtx.restore();
 
@@ -2490,9 +2431,13 @@
           updateViewportMap();
         }
 
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, videoTexture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, videoEl);
+        // 只在攝影機有新畫面時才上傳貼圖（渲染 60Hz、攝影機約 30Hz，省下一半上傳）
+        if (videoEl.currentTime !== lastUploadedVideoTime) {
+          lastUploadedVideoTime = videoEl.currentTime;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, videoEl);
+        }
 
         if (videoEl.currentTime !== STATE.lastVideoTime && STATE.aiReady) {
           STATE.lastVideoTime = videoEl.currentTime;
@@ -2542,6 +2487,7 @@
           detectNextFace();
         }
       } else if (STATE.mode === 'simulation') {
+        lastUploadedVideoTime = -1;
         const simDetections = updateSimulationFrame(timeSec);
         updateTracker(simDetections);
 
@@ -2576,7 +2522,9 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
       stepTrackerSmoothing(dt);
-      renderHUD(timeSec);
+      // 幀率偏低時，HUD 隔幀重繪（2D Canvas 含發光陰影，開銷較大）
+      hudFrameNo++;
+      if (STATE.fps >= 45 || STATE.fps === 0 || hudFrameNo % 2 === 0) renderHUD(timeSec);
       if (isDisplay) syncWithConsole(now);
     }
 
@@ -2592,6 +2540,38 @@
       if (isError) startOverlay.classList.remove('hidden');
     }
 
+    // 鏡頭曝光補償（需瀏覽器與攝影機支援 exposureCompensation）
+    let camTrack = null;
+    function setupCameraExposure(stream) {
+      const slider = document.getElementById('sliderCamExposure');
+      const val = document.getElementById('valCamExposure');
+      const note = document.getElementById('camExposureNote');
+      camTrack = stream.getVideoTracks()[0] || null;
+      const caps = camTrack && camTrack.getCapabilities ? camTrack.getCapabilities() : null;
+      if (!caps || !caps.exposureCompensation) {
+        slider.disabled = true;
+        slider.classList.add('opacity-50');
+        val.textContent = 'N/A';
+        note.textContent = 'Not supported by this camera/browser.';
+        return;
+      }
+      const c = caps.exposureCompensation;
+      const cur = (camTrack.getSettings && camTrack.getSettings().exposureCompensation) || 0;
+      slider.min = c.min;
+      slider.max = c.max;
+      slider.step = c.step || 0.25;
+      slider.value = cur;
+      slider.disabled = false;
+      slider.classList.remove('opacity-50');
+      val.textContent = `${cur >= 0 ? '+' : ''}${Number(cur).toFixed(2)} EV`;
+      note.textContent = 'Adjusts the real camera exposure compensation.';
+    }
+    document.getElementById('sliderCamExposure').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('valCamExposure').textContent = `${v >= 0 ? '+' : ''}${v.toFixed(2)} EV`;
+      if (camTrack) camTrack.applyConstraints({ advanced: [{ exposureCompensation: v }] }).catch((err) => console.warn('Exposure not applied:', err));
+    });
+
     async function startCameraMode() {
       overlayMessage.classList.add('hidden');
       actionButtons.classList.add('hidden');
@@ -2599,11 +2579,12 @@
       try {
         updateLoadingProgress(5, 'Requesting camera permission...');
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' },
           audio: false
         });
         videoEl.srcObject = stream;
         await videoEl.play();
+        setupCameraExposure(stream);
 
         const ok = await initMediaPipeAI();
         if (!ok) return;

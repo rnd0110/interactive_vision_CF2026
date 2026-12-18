@@ -197,15 +197,6 @@
           </div>
           <input id="sliderExposure" type="range" min="-0.35" max="0.35" step="0.01" value="0.02" class="w-full" />
         </div>
-
-        <div class="space-y-1">
-          <div class="flex justify-between text-slate-200">
-            <span>Camera Exposure (webcam)</span>
-            <span id="valCamExposure" class="font-mono-tech text-sky-300">--</span>
-          </div>
-          <input id="sliderCamExposure" type="range" min="-2" max="2" step="0.25" value="0" disabled class="w-full opacity-50" />
-          <div id="camExposureNote" class="text-[10px] text-slate-400">Available after the webcam starts.</div>
-        </div>
       </div>
 
       <!-- 區塊 2：外框與發光 -->
@@ -2540,38 +2531,6 @@
       if (isError) startOverlay.classList.remove('hidden');
     }
 
-    // 鏡頭曝光補償（需瀏覽器與攝影機支援 exposureCompensation）
-    let camTrack = null;
-    function setupCameraExposure(stream) {
-      const slider = document.getElementById('sliderCamExposure');
-      const val = document.getElementById('valCamExposure');
-      const note = document.getElementById('camExposureNote');
-      camTrack = stream.getVideoTracks()[0] || null;
-      const caps = camTrack && camTrack.getCapabilities ? camTrack.getCapabilities() : null;
-      if (!caps || !caps.exposureCompensation) {
-        slider.disabled = true;
-        slider.classList.add('opacity-50');
-        val.textContent = 'N/A';
-        note.textContent = 'Not supported by this camera/browser.';
-        return;
-      }
-      const c = caps.exposureCompensation;
-      const cur = (camTrack.getSettings && camTrack.getSettings().exposureCompensation) || 0;
-      slider.min = c.min;
-      slider.max = c.max;
-      slider.step = c.step || 0.25;
-      slider.value = cur;
-      slider.disabled = false;
-      slider.classList.remove('opacity-50');
-      val.textContent = `${cur >= 0 ? '+' : ''}${Number(cur).toFixed(2)} EV`;
-      note.textContent = 'Adjusts the real camera exposure compensation.';
-    }
-    document.getElementById('sliderCamExposure').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      document.getElementById('valCamExposure').textContent = `${v >= 0 ? '+' : ''}${v.toFixed(2)} EV`;
-      if (camTrack) camTrack.applyConstraints({ advanced: [{ exposureCompensation: v }] }).catch((err) => console.warn('Exposure not applied:', err));
-    });
-
     async function startCameraMode() {
       overlayMessage.classList.add('hidden');
       actionButtons.classList.add('hidden');
@@ -2584,7 +2543,6 @@
         });
         videoEl.srcObject = stream;
         await videoEl.play();
-        setupCameraExposure(stream);
 
         const ok = await initMediaPipeAI();
         if (!ok) return;

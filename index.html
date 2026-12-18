@@ -1614,26 +1614,27 @@
       const { cw, ch, dpr, S, timeSec, frameColor } = env;
       const stepS = Math.max(1, Math.round(S));
       const tick = Math.floor(timeSec * 4);
-      const items = buildMultiHudItems(env, 76 * S, 28 * S, 56 * dpr);
+      const items = buildMultiHudItems(env, 90 * S, 44 * S, 70 * dpr);
 
       let activeSub = items[0]?.sub || null;
-      items.forEach(({ sub, cx, tagY }, idx) => {
+      items.forEach(({ sub, cx, tagY, box }, idx) => {
         if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
         const y = Math.round(tagY - ((tick + idx) % 2) * 2 * stepS);
+        const m = Math.max(1.3, Math.min(2.4, (box.w * 0.25) / (34 * S)));
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.font = `700 ${9.5 * S}px "JetBrains Mono", monospace`;
         ctx.fillStyle = '#090d16';
-        ctx.fillText(`LV.${sub.level}`, cx + 1, y - 9 * S + 1);
+        ctx.fillText(`LV.${sub.level}`, cx + 1, y - 9 * S * m + 1);
         ctx.fillStyle = '#facc15';
-        ctx.fillText(`LV.${sub.level}`, cx, y - 9 * S);
+        ctx.fillText(`LV.${sub.level}`, cx, y - 9 * S * m);
 
         const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
-        ctx.font = `700 ${11 * S}px monospace`;
+        ctx.font = `700 ${11 * S * m}px monospace`;
         ctx.fillStyle = '#ef4444';
-        ctx.fillText(hearts, cx, y + 3 * S);
+        ctx.fillText(hearts, cx, y + 3 * S * m);
         ctx.restore();
       });
 
@@ -1730,9 +1731,10 @@
     // 5) Power Scouter (Scouter — 頭部小圓準星 + 2 行懸浮 POWER 讀數)
     function renderHudScouter(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
-      const items = buildMultiHudItems(env, 102 * S, 32 * S, 60 * dpr);
+      const items = buildMultiHudItems(env, 110 * S, 48 * S, 76 * dpr);
 
-      items.forEach(({ sub, cx, face, tagY }, idx) => {
+      items.forEach(({ sub, cx, face, tagY, box }, idx) => {
+        const m = Math.max(1.3, Math.min(2.4, (box.w * 0.25) / (52 * S)));
         const isEx = sub.rankInfo.rank === 'EX' || sub.rankInfo.rank === 'SSS';
         const col = isEx ? '#f59e0b' : '#34d399';
 
@@ -1765,7 +1767,7 @@
         // 短垂直連接線 + 2 行戰鬥力讀數
         }
 
-        const labelY = face ? Math.min(tagY, face.y - face.r - 12 * S) : tagY;
+        const labelY = face ? Math.min(tagY, face.y - face.r - 12 * S * m) : tagY;
         if (face) {
           ctx.strokeStyle = col;
           ctx.lineWidth = 1.1 * S;
@@ -1949,6 +1951,7 @@
       const theme = THEMES[style] || THEMES.mecha;
       const borderAccent = hexToRgbaStr(frameColor, 0.72);
 
+      const placedCards = [];
       subjectsList.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
@@ -1996,22 +1999,62 @@
         const cardH = 176 * S;
         const margin = 12 * dpr;
 
-        let cardX = box.x + box.w + 16 * S;
-        let cardY = box.y - 12 * S;
-
-        if (cardX + cardW > cw - margin) {
-          cardX = box.x - cardW - 16 * S;
+        // 規則：1) 不可蓋到任何人物框；2) 盡量不完全蓋住別人的卡片（重疊 ≤ 1/4 可接受）
+        // 候選位置為一組可滑動的網格（自身左右側垂直滑動＋畫面上下邊緣水平滑動），
+        // 目標位置有遲滯（偏好維持現狀），實際位置以緩動追趕，避免突然跳位。
+        const personBoxes = subjectsList
+          .filter((o) => o.opacity >= 0.02)
+          .map((o) => mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h));
+        const topY = 54 * dpr;
+        const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
+        const clampY = (y) => Math.max(topY, Math.min(ch - cardH - margin, y));
+        const cands = [];
+        for (let k = 0; k <= 4; k++) {
+          const yy = box.y - 12 * S + (k - 1) * cardH * 0.35;
+          cands.push({ x: box.x + box.w + 16 * S, y: yy });
+          cands.push({ x: box.x - cardW - 16 * S, y: yy });
         }
-        if (cardX < margin) {
-          cardX = Math.max(margin, Math.min(cw - cardW - margin, box.x + (box.w - cardW) * 0.5));
-          cardY = box.y - cardH - 12 * S;
+        for (let k = 0; k <= 8; k++) {
+          const xx = margin + (cw - cardW - 2 * margin) * (k / 8);
+          cands.push({ x: xx, y: topY });
+          cands.push({ x: xx, y: ch - cardH - margin });
         }
-        if (cardY < 54 * dpr) {
-          cardY = Math.max(54 * dpr, box.y + 8 * S);
+        const cardArea = cardW * cardH;
+        const ownCx = box.x + box.w * 0.5;
+        const ownCy = box.y + box.h * 0.5;
+        const prev = sub._cardTarget;
+        let best = null;
+        cands.forEach((c0) => {
+          const c = { x: clampX(c0.x), y: clampY(c0.y) };
+          let personOv = 0;
+          personBoxes.forEach((pb) => {
+            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
+            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
+            if (w > 0 && h > 0) personOv += w * h;
+          });
+          let cardOv = 0;
+          placedCards.forEach((pc) => {
+            const w = Math.min(c.x + cardW, pc.x + pc.w) - Math.max(c.x, pc.x);
+            const h = Math.min(c.y + cardH, pc.y + pc.h) - Math.max(c.y, pc.y);
+            if (w > 0 && h > 0) cardOv += w * h;
+          });
+          const excess = Math.max(0, cardOv - cardArea * 0.25);
+          const distOwn = Math.hypot(c.x + cardW * 0.5 - ownCx, c.y + cardH * 0.5 - ownCy);
+          const distPrev = prev ? Math.hypot(c.x - prev.x, c.y - prev.y) : 0;
+          const score =
+            personOv * 12 + excess * 6 + cardOv * 0.4 + distOwn * 60 * S + distPrev * 90 * S;
+          if (!best || score < best.score) best = { score, x: c.x, y: c.y };
+        });
+        sub._cardTarget = { x: best.x, y: best.y };
+        if (!sub._cardPos) {
+          sub._cardPos = { x: best.x, y: best.y };
+        } else {
+          sub._cardPos.x += (best.x - sub._cardPos.x) * 0.14;
+          sub._cardPos.y += (best.y - sub._cardPos.y) * 0.14;
         }
-        if (cardY + cardH > ch - margin) {
-          cardY = Math.max(margin, ch - cardH - margin);
-        }
+        const cardX = sub._cardPos.x;
+        const cardY = sub._cardPos.y;
+        placedCards.push({ x: cardX, y: cardY, w: cardW, h: cardH });
 
         // 連接折線（Leader Line，套用外框色調與柔和發光）
         hudCtx.save();

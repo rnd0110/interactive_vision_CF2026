@@ -2049,7 +2049,11 @@
         // 目標位置有遲滯（偏好維持現狀），實際位置以緩動追趕，避免突然跳位。
         const personBoxes = subjectsList
           .filter((o) => o.opacity >= 0.02)
-          .map((o) => mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h));
+          .map((o) => {
+            // 只避開人物本體（框內中央核心區），允許卡片侵入外框邊緣
+            const r = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
+            return { x: r.x + r.w * 0.22, y: r.y + r.h * 0.04, w: r.w * 0.56, h: r.h * 0.96 };
+          });
         // 頭頂標籤區域（上一幀量得）也視為障礙，但權重較輕
         const tagBoxes = [];
         subjectsList.forEach((o) => {

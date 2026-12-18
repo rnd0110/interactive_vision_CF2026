@@ -1964,13 +1964,21 @@
       hudCtx.clearRect(0, 0, cw, ch);
 
       const activeStyles = CONFIG.hudStyles;
-      if (!CONFIG.showHud || trackedSubjects.length === 0 || !activeStyles || activeStyles.length === 0) return;
+      if (!CONFIG.showHud || !activeStyles || activeStyles.length === 0) return;
 
       const dpr = getDpr();
       const S = dpr * CONFIG.hudScale;
       const frameColor = CONFIG.frameColorHex;
       const glowNorm = CONFIG.glowIntensity / 100;
       const glowBlur = glowNorm > 0 ? (4 + glowNorm * 18) * S : 0;
+
+      // 沒有人時：Pixel Hero 底部對話框仍顯示待機文字，其他樣式不繪製
+      if (trackedSubjects.length === 0) {
+        if (activeStyles.includes('pixel')) {
+          renderHudPixel(hudCtx, { cw, ch, dpr, S, timeSec, frameColor: CONFIG.styleColors.pixel || frameColor, glowNorm, glowBlur, subjects: [], stack: new Map(), useStack: true });
+        }
+        return;
+      }
 
       if (CONFIG.hudCombine === 'mix' && activeStyles.length > 1) {
         // 每人分派模式：依人物穩定編號分配不同已選樣式

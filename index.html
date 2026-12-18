@@ -284,6 +284,18 @@
           <input id="sliderHudScale" type="range" min="0.7" max="2.0" step="0.05" value="1.35" class="w-full" />
         </div>
 
+        <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
+          <span class="text-slate-200">Head Tracking Ring</span>
+          <input id="chkHeadRing" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+        </label>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Head Ring Size</span>
+            <span id="valHeadRing" class="font-mono-tech text-sky-300">1.00x</span>
+          </div>
+          <input id="sliderHeadRing" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full" />
+        </div>
+
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-slate-200">
             <span>HUD Styles (multi-select)</span>
@@ -451,6 +463,8 @@
       smoothing: 0.18,
       mirror: true,
       showHud: true,
+      headRing: true,        // Power Scouter 頭部追蹤圓圈
+      headRingScale: 1.0,    // 0.5 ~ 2.0
       uiHidden: false
     };
 
@@ -1393,17 +1407,37 @@
     // =========================================================================
     // 5B. 多人精簡動漫 / 遊戲 HUD 渲染器（6 套獨立風格 + 防重疊排版）
     // =========================================================================
-    function buildMultiHudItems(env, tagW, tagH, topFloorY) {
-      const { cw, ch, dpr, S, subjects, yOffset = 0 } = env;
+    // 頭頂資訊固定「欄位」：每個已選的頭頂樣式佔一個欄位（env.slot），欄位高度依人物大小統一縮放
+    function overheadScale(box, S) {
+      return Math.max(1.1, Math.min(1.8, (box.w * 0.2) / (44 * S)));
+    }
+    // 頭頂堆疊：每人維護一個「目前最上緣 Y」，每個樣式把自己的區塊畫在其上並更新最上緣，
+    // 間距 = 字體大小的 1/6，會隨字體即時縮放。
+    function textExt(ctx, font, text) {
+      ctx.font = font;
+      const t = ctx.measureText(text);
+      return { asc: t.actualBoundingBoxAscent, desc: t.actualBoundingBoxDescent };
+    }
+    function stackTop(env, sub, box) {
+      if (!env.useStack || !env.stack) return box.y - 6 * env.S;
+      return env.stack.has(sub) ? env.stack.get(sub) : box.y - 6 * env.S;
+    }
+    function stackSet(env, sub, y) {
+      if (env.useStack && env.stack) env.stack.set(sub, y);
+    }
+
+    function buildMultiHudItems(env, tagW, tagH, topFloorY, pushUp = 0) {
+      const { cw, ch, dpr, S, subjects } = env;
       const list = subjects || trackedSubjects;
       const items = [];
+      const floorY = env.useStack ? -1e9 : topFloorY;
       list.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
         const cx = box.x + box.w * 0.5;
         const headR = Math.max(16 * S, Math.min(box.w * 0.24, box.h * 0.14));
         const headY = box.y + headR * 1.15;
-        const baseY = Math.max(topFloorY, box.y - 16 * S - yOffset);
+        const baseY = Math.max(floorY, stackTop(env, sub, box) - 10 * S);
         let face = null;
         if (sub.face) {
           const p = mapNormToScreen(sub.face.x, sub.face.y, 0, sub.face.h);
@@ -1422,8 +1456,9 @@
           if (!hit) break;
           y -= tagH + 4 * S;
         }
-        it.tagY = Math.max(topFloorY, Math.min(ch - 24 * dpr, y));
+        it.tagY = Math.max(floorY, Math.min(ch - 24 * dpr, y));
         placed.push({ cx: it.cx, y: it.tagY });
+        if (pushUp > 0) stackSet(env, it.sub, it.tagY - pushUp);
       });
       return items;
     }
@@ -1432,10 +1467,10 @@
     function renderHudMmorpg(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur } = env;
       const bw = 118 * S;
-      const items = buildMultiHudItems(env, bw * 1.06, 28 * S, 58 * dpr);
+      const items = buildMultiHudItems(env, bw * 1.06, 28 * S, 58 * dpr, 14 * S + 12 * S);
 
       items.forEach(({ sub, cx, tagY }) => {
-        const y = tagY + Math.sin(timeSec * 2.1 + sub.wavePhase) * 1.5 * S;
+        const y = tagY - 12 * S + Math.sin(timeSec * 2.1 + sub.wavePhase) * 1.5 * S;
         const left = Math.max(12 * dpr, Math.min(cw - bw - 12 * dpr, cx - bw * 0.5));
         const midX = left + bw * 0.5;
 
@@ -1614,26 +1649,36 @@
       const { cw, ch, dpr, S, timeSec, frameColor } = env;
       const stepS = Math.max(1, Math.round(S));
       const tick = Math.floor(timeSec * 4);
-      const items = buildMultiHudItems(env, 76 * S, 28 * S, 56 * dpr);
+      const items = buildMultiHudItems(env, 90 * S, 44 * S, 70 * dpr);
 
       let activeSub = items[0]?.sub || null;
-      items.forEach(({ sub, cx, tagY }, idx) => {
+      items.forEach(({ sub, cx, tagY, box }, idx) => {
         if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
-        const y = Math.round(tagY - ((tick + idx) % 2) * 2 * stepS);
+        const m = overheadScale(box, S);
+        // 固定在人物框正上方（框外）；以實際字形量測排版，行距 = 字體 1/6
+        const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
+        const lvFont = `700 ${9.5 * S * m}px \"JetBrains Mono\", monospace`;
+        const heartFont = `700 ${11 * S * m}px monospace`;
+        const lvText = `LV.${sub.level}`;
+        const eH = textExt(ctx, heartFont, hearts);
+        const eL = textExt(ctx, lvFont, lvText);
+        const gap = (9.5 * S * m) / 6;
+        const heartsBase = stackTop(env, sub, box) - eH.desc - (9.5 * S * m) / 4;
+        const lvBase = heartsBase - eH.asc - gap;
+        stackSet(env, sub, lvBase - eL.asc - (15 * S * m) / 3);
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 ${9.5 * S}px "JetBrains Mono", monospace`;
+        ctx.font = lvFont;
         ctx.fillStyle = '#090d16';
-        ctx.fillText(`LV.${sub.level}`, cx + 1, y - 9 * S + 1);
+        ctx.fillText(lvText, cx + 1, lvBase + 1);
         ctx.fillStyle = '#facc15';
-        ctx.fillText(`LV.${sub.level}`, cx, y - 9 * S);
+        ctx.fillText(lvText, cx, lvBase);
 
-        const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
-        ctx.font = `700 ${11 * S}px monospace`;
+        ctx.font = heartFont;
         ctx.fillStyle = '#ef4444';
-        ctx.fillText(hearts, cx, y + 3 * S);
+        ctx.fillText(hearts, cx, heartsBase);
         ctx.restore();
       });
 
@@ -1676,7 +1721,7 @@
       const stepT = Math.floor(timeSec * 8) / 8;
       const tw = 116 * S;
       const th = 28 * S;
-      const items = buildMultiHudItems(env, tw * 1.05, th + 10 * S, 60 * dpr);
+      const items = buildMultiHudItems(env, tw * 1.05, th + 10 * S, 60 * dpr, th * 0.6);
       const shadowDist = (2 + glowNorm * 4) * S;
 
       items.forEach(({ sub, box, cx, tagY }, idx) => {
@@ -1730,9 +1775,10 @@
     // 5) Power Scouter (Scouter — 頭部小圓準星 + 2 行懸浮 POWER 讀數)
     function renderHudScouter(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor, glowBlur } = env;
-      const items = buildMultiHudItems(env, 102 * S, 32 * S, 60 * dpr);
+      const items = buildMultiHudItems(env, 110 * S, 48 * S, 76 * dpr);
 
-      items.forEach(({ sub, cx, face, tagY }, idx) => {
+      items.forEach(({ sub, cx, face, tagY, box }, idx) => {
+        const m = overheadScale(box, S);
         const isEx = sub.rankInfo.rank === 'EX' || sub.rankInfo.rank === 'SSS';
         const col = isEx ? '#f59e0b' : '#34d399';
 
@@ -1742,11 +1788,12 @@
           ctx.shadowColor = col;
           ctx.shadowBlur = glowBlur * 0.55;
         }
-        if (face) {
+        if (face && CONFIG.headRing) {
+        const fr = face.r * CONFIG.headRingScale;
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.5 * S;
         ctx.beginPath();
-        ctx.arc(face.x, face.y, face.r, 0, Math.PI * 2);
+        ctx.arc(face.x, face.y, fr, 0, Math.PI * 2);
         ctx.stroke();
 
         // 旋轉內圈虛線
@@ -1757,7 +1804,7 @@
         ctx.lineWidth = 1.1 * S;
         ctx.setLineDash([7 * S, 5 * S]);
         ctx.beginPath();
-        ctx.arc(0, 0, face.r * 0.74, 0, Math.PI * 2);
+        ctx.arc(0, 0, fr * 0.74, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
@@ -1765,27 +1812,27 @@
         // 短垂直連接線 + 2 行戰鬥力讀數
         }
 
-        const labelY = face ? Math.min(tagY, face.y - face.r - 12 * S) : tagY;
-        if (face) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1.1 * S;
-          ctx.beginPath();
-          ctx.moveTo(face.x, face.y - face.r);
-          ctx.lineTo(cx, labelY + 5 * S);
-          ctx.stroke();
-        }
+        const lblFont = `700 ${8 * S * m}px \"JetBrains Mono\", monospace`;
+        const numFont = `700 ${15 * S * m}px \"Rajdhani\", sans-serif`;
+        const lblText = isEx ? 'OVER LIMIT' : 'POWER';
+        const livePwr = Math.round(sub.power + sub.motion * 4800 + Math.sin(timeSec * 6.5 + sub.seed) * 260);
+        const numText = livePwr.toLocaleString();
+        const eN = textExt(ctx, numFont, '0123456789,');
+        const eL = textExt(ctx, lblFont, lblText);
+        const gap = (15 * S * m) / 6;
+        const numBase = stackTop(env, sub, box) - eN.desc;
+        const lblBase = numBase - eN.asc - gap - eL.desc;
+        stackSet(env, sub, lblBase - eL.asc - gap);
 
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 ${8 * S}px "JetBrains Mono", monospace`;
+        ctx.font = lblFont;
         ctx.fillStyle = col;
-        ctx.fillText(isEx ? 'OVER LIMIT' : 'POWER', cx, labelY - 9 * S);
-
-        const livePwr = Math.round(sub.power + sub.motion * 4800 + Math.sin(timeSec * 6.5 + sub.seed) * 260);
-        ctx.font = `700 ${15 * S}px "Rajdhani", sans-serif`;
+        ctx.fillText(lblText, cx, lblBase);
+        ctx.font = numFont;
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(livePwr.toLocaleString(), cx, labelY + 4 * S);
+        ctx.fillText(numText, cx, numBase);
         ctx.restore();
       });
     }
@@ -1895,28 +1942,28 @@
         activeStyles.forEach((st) => {
           const subs = buckets.get(st);
           if (!subs || subs.length === 0) return;
-          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, yOffset: 0 };
+          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, stack: new Map(), useStack: OVERHEAD_TAG_STYLES.has(st) };
           if (MULTI_HUD_RENDERERS[st]) {
             MULTI_HUD_RENDERERS[st](hudCtx, env);
           } else if (st === 'mecha') {
             renderClassicHudForSubjects(subs, env);
           }
+          subs.forEach((sub) => { sub._ovTop = env.stack.get(sub); });
         });
         return;
       }
 
       // 同時疊加模式：依序繪製所有已選樣式，頭頂標籤自動垂直堆疊避讓
-      let overheadLayer = 0;
+      const stack = new Map();
       activeStyles.forEach((st) => {
-        const yOffset = OVERHEAD_TAG_STYLES.has(st) ? overheadLayer * 30 * S : 0;
-        if (OVERHEAD_TAG_STYLES.has(st)) overheadLayer++;
-        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, yOffset };
+        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, stack, useStack: OVERHEAD_TAG_STYLES.has(st) };
         if (MULTI_HUD_RENDERERS[st]) {
           MULTI_HUD_RENDERERS[st](hudCtx, env);
         } else if (st === 'mecha') {
           renderClassicHudForSubjects(trackedSubjects, env);
         }
       });
+      trackedSubjects.forEach((sub) => { sub._ovTop = stack.get(sub); });
     }
 
     function renderClassicHudForSubjects(subjectsList, env) {
@@ -1949,6 +1996,7 @@
       const theme = THEMES[style] || THEMES.mecha;
       const borderAccent = hexToRgbaStr(frameColor, 0.72);
 
+      const placedCards = [];
       subjectsList.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
@@ -1996,22 +2044,82 @@
         const cardH = 176 * S;
         const margin = 12 * dpr;
 
-        let cardX = box.x + box.w + 16 * S;
-        let cardY = box.y - 12 * S;
-
-        if (cardX + cardW > cw - margin) {
-          cardX = box.x - cardW - 16 * S;
+        // 規則：1) 不可蓋到任何人物框；2) 盡量不完全蓋住別人的卡片（重疊 ≤ 1/4 可接受）
+        // 候選位置為一組可滑動的網格（自身左右側垂直滑動＋畫面上下邊緣水平滑動），
+        // 目標位置有遲滯（偏好維持現狀），實際位置以緩動追趕，避免突然跳位。
+        const personBoxes = subjectsList
+          .filter((o) => o.opacity >= 0.02)
+          .map((o) => {
+            // 只避開人物本體（框內中央核心區），允許卡片侵入外框邊緣
+            const r = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
+            return { x: r.x + r.w * 0.22, y: r.y + r.h * 0.04, w: r.w * 0.56, h: r.h * 0.96 };
+          });
+        // 頭頂標籤區域（上一幀量得）也視為障礙，但權重較輕
+        const tagBoxes = [];
+        subjectsList.forEach((o) => {
+          if (o.opacity < 0.02 || o._ovTop === undefined) return;
+          const ob = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
+          const tw = Math.max(ob.w * 0.5, 130 * S);
+          if (o._ovTop < ob.y - 8 * S) {
+            tagBoxes.push({ x: ob.x + ob.w * 0.5 - tw * 0.5, y: o._ovTop, w: tw, h: ob.y - o._ovTop });
+          }
+        });
+        const topY = 54 * dpr;
+        const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
+        const clampY = (y) => Math.max(topY, Math.min(ch - cardH - margin, y));
+        const cands = [];
+        for (let k = 0; k <= 4; k++) {
+          const yy = box.y - 12 * S + (k - 1) * cardH * 0.35;
+          cands.push({ x: box.x + box.w + 16 * S, y: yy });
+          cands.push({ x: box.x - cardW - 16 * S, y: yy });
         }
-        if (cardX < margin) {
-          cardX = Math.max(margin, Math.min(cw - cardW - margin, box.x + (box.w - cardW) * 0.5));
-          cardY = box.y - cardH - 12 * S;
+        for (let k = 0; k <= 8; k++) {
+          const xx = margin + (cw - cardW - 2 * margin) * (k / 8);
+          cands.push({ x: xx, y: topY });
+          cands.push({ x: xx, y: ch - cardH - margin });
         }
-        if (cardY < 54 * dpr) {
-          cardY = Math.max(54 * dpr, box.y + 8 * S);
+        const cardArea = cardW * cardH;
+        const ownCx = box.x + box.w * 0.5;
+        const ownCy = box.y + box.h * 0.5;
+        const prev = sub._cardTarget;
+        let best = null;
+        cands.forEach((c0) => {
+          const c = { x: clampX(c0.x), y: clampY(c0.y) };
+          let personOv = 0;
+          personBoxes.forEach((pb) => {
+            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
+            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
+            if (w > 0 && h > 0) personOv += w * h;
+          });
+          let tagOv = 0;
+          tagBoxes.forEach((pb) => {
+            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
+            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
+            if (w > 0 && h > 0) tagOv += w * h;
+          });
+          let cardOv = 0;
+          placedCards.forEach((pc) => {
+            const w = Math.min(c.x + cardW, pc.x + pc.w) - Math.max(c.x, pc.x);
+            const h = Math.min(c.y + cardH, pc.y + pc.h) - Math.max(c.y, pc.y);
+            if (w > 0 && h > 0) cardOv += w * h;
+          });
+          const excess = Math.max(0, cardOv - cardArea * 0.25);
+          const distOwn = Math.hypot(c.x + cardW * 0.5 - ownCx, c.y + cardH * 0.5 - ownCy);
+          const distPrev = prev ? Math.hypot(c.x - prev.x, c.y - prev.y) : 0;
+          const score =
+            personOv * 12 + tagOv * 2 + excess * 6 + cardOv * 0.4 + distOwn * 60 * S + distPrev * 45 * S;
+          if (!best || score < best.score) best = { score, x: c.x, y: c.y };
+        });
+        sub._cardTarget = { x: best.x, y: best.y };
+        if (!sub._cardPos) {
+          sub._cardPos = { x: best.x, y: best.y };
+        } else {
+          sub._cardPos.x += (best.x - sub._cardPos.x) * 0.07;
+          sub._cardPos.y += (best.y - sub._cardPos.y) * 0.07;
         }
-        if (cardY + cardH > ch - margin) {
-          cardY = Math.max(margin, ch - cardH - margin);
-        }
+        const cardX = sub._cardPos.x;
+        const cardY = sub._cardPos.y;
+        placedCards.push({ x: cardX, y: cardY, w: cardW, h: cardH });
 
         // 連接折線（Leader Line，套用外框色調與柔和發光）
         hudCtx.save();
@@ -2022,13 +2130,22 @@
         hudCtx.strokeStyle = borderAccent;
         hudCtx.lineWidth = 1.2 * S;
         hudCtx.beginPath();
-        const fromX = cardX >= box.x + box.w ? box.x + box.w : box.x;
-        const fromY = box.y + 18 * S;
-        const toX = cardX >= box.x + box.w ? cardX : cardX + cardW;
-        const toY = cardY + 26 * S;
-        hudCtx.moveTo(fromX, fromY);
-        hudCtx.lineTo((fromX + toX) * 0.5, fromY);
-        hudCtx.lineTo(toX, toY);
+        // 連接線：永遠從人物框「外緣」連到卡片，不穿進人物框
+        if (cardX >= box.x + box.w || cardX + cardW <= box.x) {
+          const onRight = cardX >= box.x + box.w;
+          const fromX = onRight ? box.x + box.w : box.x;
+          const fromY = box.y + 18 * S;
+          const toX = onRight ? cardX : cardX + cardW;
+          const toY = cardY + 26 * S;
+          hudCtx.moveTo(fromX, fromY);
+          hudCtx.lineTo((fromX + toX) * 0.5, fromY);
+          hudCtx.lineTo(toX, toY);
+        } else if (cardY + cardH <= box.y || cardY >= box.y + box.h) {
+          const above = cardY + cardH <= box.y;
+          const lx = Math.max(cardX + 12 * S, Math.min(cardX + cardW - 12 * S, box.x + box.w * 0.5));
+          hudCtx.moveTo(lx, above ? box.y : box.y + box.h);
+          hudCtx.lineTo(lx, above ? cardY + cardH : cardY);
+        }
         hudCtx.stroke();
         hudCtx.restore();
 
@@ -2707,6 +2824,13 @@
     });
     document.getElementById('chkMirror').addEventListener('change', (e) => {
       CONFIG.mirror = e.target.checked;
+    });
+    document.getElementById('chkHeadRing').addEventListener('change', (e) => {
+      CONFIG.headRing = e.target.checked;
+    });
+    document.getElementById('sliderHeadRing').addEventListener('input', (e) => {
+      CONFIG.headRingScale = parseFloat(e.target.value);
+      document.getElementById('valHeadRing').textContent = `${CONFIG.headRingScale.toFixed(2)}x`;
     });
     document.getElementById('chkHud').addEventListener('change', (e) => {
       CONFIG.showHud = e.target.checked;

@@ -35,7 +35,7 @@ interactive_vision_CF2026/
 5. **所有 HUD 樣式須響應現有控制項**：
    - `CONFIG.frameColorHex`：套用在鎖定框、邊線或外輪廓。
    - `CONFIG.glowIntensity`（`0–100`）：`0` 時不可有 `shadowBlur`。
-   - `CONFIG.hudScale`（`0.7–2.0`）：所有座標尺寸乘以 `S = dpr * CONFIG.hudScale`。
+   - `CONFIG.hudScale`（`0.7–5.0`）：所有座標尺寸乘以 `S = dpr * CONFIG.hudScale`。
 
 ---
 

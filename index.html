@@ -111,7 +111,10 @@
 
   <div id="previewWrap" class="font-mono-tech text-xs text-sky-200">
     <div class="flex items-center justify-between mb-2">
-      <span>DISPLAY PREVIEW</span>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input id="chkPreview" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+        <span>DISPLAY PREVIEW</span>
+      </label>
       <span id="previewInfo" class="text-sky-300/80">Waiting for display window...</span>
     </div>
     <canvas id="previewCanvas" width="640" height="360" class="block w-full rounded-lg border border-sky-300/30 bg-black"></canvas>
@@ -281,7 +284,7 @@
             <span>HUD Scale</span>
             <span id="valHudScale" class="font-mono-tech text-sky-300">1.35x</span>
           </div>
-          <input id="sliderHudScale" type="range" min="0.7" max="2.0" step="0.05" value="1.35" class="w-full" />
+          <input id="sliderHudScale" type="range" min="0.7" max="5.0" step="0.05" value="1.35" class="w-full" />
         </div>
 
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
@@ -344,6 +347,15 @@
       </div>
 
       <!-- 開關選項組 -->
+      <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20">
+        <span class="text-slate-200">Webcam Resolution</span>
+        <select id="selCamRes" class="bg-slate-800 text-sky-200 rounded px-1.5 py-0.5 text-[11px] border border-sky-300/30">
+          <option value="640x360">640 x 360</option>
+          <option value="960x540">960 x 540</option>
+          <option value="1280x720" selected>1280 x 720</option>
+          <option value="1920x1080">1920 x 1080</option>
+        </select>
+      </label>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
           <span class="text-slate-200">Mirror View</span>
@@ -458,6 +470,7 @@
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
       hudScale: 1.35,
+      camRes: '1280x720',    // 攝影機解析度
       hudStyles: ['mmorpg', 'pixel', 'scouter', 'mecha'], // 预设开启四个；可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
       hudCombine: 'overlay', // 'overlay'（同時疊加） | 'mix'（每人分派不同樣式）
       smoothing: 0.18,
@@ -1787,12 +1800,12 @@
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         if (glowBlur > 0) {
-          ctx.shadowColor = col;
+          ctx.shadowColor = frameColor;
           ctx.shadowBlur = glowBlur * 0.55;
         }
         if (face && CONFIG.headRing) {
         const fr = face.r * CONFIG.headRingScale;
-        ctx.strokeStyle = col;
+        ctx.strokeStyle = frameColor;
         ctx.lineWidth = 1.5 * S;
         ctx.beginPath();
         ctx.arc(face.x, face.y, fr, 0, Math.PI * 2);
@@ -2061,6 +2074,50 @@
         if (cardY + cardH > ch - margin) {
           cardY = Math.max(margin, ch - cardH - margin);
         }
+
+        // 避開人臉：只有卡片實際遮到臉（重疊 > 15%）才閃避，並以緩動滑開，避免突然跳動
+        const faceRects = [];
+        subjectsList.forEach((o) => {
+          if (o.opacity < 0.02 || !o.face) return;
+          const p = mapNormToScreen(o.face.x, o.face.y, 0, o.face.h);
+          const r = Math.max(12 * S, p.h * 0.55);
+          faceRects.push({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 });
+        });
+        const hitsFace = (x, y) => faceRects.some((f) => {
+          const w = Math.min(x + cardW, f.x + f.w) - Math.max(x, f.x);
+          const h = Math.min(y + cardH, f.y + f.h) - Math.max(y, f.y);
+          return w > 0 && h > 0 && w * h > f.w * f.h * 0.15;
+        });
+        let dodgeX = 0;
+        let dodgeY = 0;
+        if (hitsFace(cardX, cardY)) {
+          const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
+          const clampY = (y) => Math.max(54 * dpr, Math.min(ch - cardH - margin, y));
+          const tries = [
+            [box.x + box.w + 16 * S, cardY + cardH * 0.5],
+            [box.x + box.w + 16 * S, cardY - cardH * 0.5],
+            [box.x - cardW - 16 * S, cardY],
+            [box.x - cardW - 16 * S, cardY + cardH * 0.5],
+            [cardX, cardY + cardH * 0.6],
+            [cardX, cardY - cardH * 0.6],
+            [cardX + cardW * 0.5, cardY],
+            [cardX - cardW * 0.5, cardY]
+          ];
+          for (const [tx, ty] of tries) {
+            const x = clampX(tx);
+            const y = clampY(ty);
+            if (!hitsFace(x, y)) {
+              dodgeX = x - cardX;
+              dodgeY = y - cardY;
+              break;
+            }
+          }
+        }
+        const off = sub._dodgeOff || (sub._dodgeOff = { x: 0, y: 0 });
+        off.x += (dodgeX - off.x) * 0.12;
+        off.y += (dodgeY - off.y) * 0.12;
+        cardX += off.x;
+        cardY += off.y;
 
         // 連接折線（Leader Line，套用外框色調與柔和發光）
         hudCtx.save();
@@ -2531,14 +2588,26 @@
       if (isError) startOverlay.classList.remove('hidden');
     }
 
+    const CAM_W = () => parseInt(CONFIG.camRes.split('x')[0], 10);
+    const CAM_H = () => parseInt(CONFIG.camRes.split('x')[1], 10);
+    let appliedCamRes = CONFIG.camRes;
+    function applyCamRes() {
+      appliedCamRes = CONFIG.camRes;
+      const track = videoEl.srcObject && videoEl.srcObject.getVideoTracks()[0];
+      if (!track) return;
+      track.applyConstraints({ width: { ideal: CAM_W() }, height: { ideal: CAM_H() } })
+        .catch((err) => console.warn('Resolution not applied:', err));
+    }
+
     async function startCameraMode() {
+      appliedCamRes = CONFIG.camRes;
       overlayMessage.classList.add('hidden');
       actionButtons.classList.add('hidden');
 
       try {
         updateLoadingProgress(5, 'Requesting camera permission...');
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' },
+          video: { width: { ideal: CAM_W() }, height: { ideal: CAM_H() }, frameRate: { ideal: 30 }, facingMode: 'user' },
           audio: false
         });
         videoEl.srcObject = stream;
@@ -2761,6 +2830,10 @@
       CONFIG.smoothing = parseFloat(e.target.value);
       document.getElementById('valSmooth').textContent = CONFIG.smoothing.toFixed(2);
     });
+    document.getElementById('selCamRes').addEventListener('change', (e) => {
+      CONFIG.camRes = e.target.value;
+      if (!document.body.classList.contains('console')) applyCamRes();
+    });
     document.getElementById('chkMirror').addEventListener('change', (e) => {
       CONFIG.mirror = e.target.checked;
     });
@@ -2796,6 +2869,7 @@
     const isDisplay = new URLSearchParams(location.search).has('display');
     const previewCanvas = $('previewCanvas');
     const previewCtx = previewCanvas.getContext('2d');
+    let previewOn = true;
     let displayWin = null;
     let displayWatch = 0;
     let remoteMode = 'camera';
@@ -2873,7 +2947,10 @@
 
     // 控制台提供給展示視窗呼叫的介面
     window.__syncVision = {
-      getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount }),
+      getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount, preview: previewOn }),
+      reportFps(fps) {
+        fpsCounter.textContent = `${fps} FPS`;
+      },
       pushFrame(video, hud, fps) {
         const h = Math.round(previewCanvas.width * video.height / video.width);
         if (previewCanvas.height !== h) previewCanvas.height = h;
@@ -2901,7 +2978,9 @@
         seenMode = state.mode;
         startMode(state.mode);
       }
-      api.pushFrame(glCanvas, hudCanvas, STATE.fps);
+      if (config.camRes !== appliedCamRes) applyCamRes();
+      if (state.preview) api.pushFrame(glCanvas, hudCanvas, STATE.fps);
+      else api.reportFps(STATE.fps);
     }
 
     function toggleFullscreen() {
@@ -2909,6 +2988,11 @@
       else document.exitFullscreen().catch(() => {});
     }
 
+    $('chkPreview').addEventListener('change', (e) => {
+      previewOn = e.target.checked;
+      previewCanvas.classList.toggle('hidden', !previewOn);
+      $('previewInfo').textContent = previewOn ? 'Waiting for display window...' : 'Preview off (saves performance)';
+    });
     $('btnOpenDisplay').addEventListener('click', openDisplay);
     $('btnCloseDisplay').addEventListener('click', () => leaveConsole(true));
     $('btnExit').addEventListener('click', exitApp);

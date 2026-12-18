@@ -2058,9 +2058,11 @@
         hudCtx.strokeStyle = borderAccent;
         hudCtx.lineWidth = 1.2 * S;
         hudCtx.beginPath();
-        const fromX = cardX >= box.x + box.w ? box.x + box.w : box.x;
+        // 依卡片實際在人物的左或右側決定連線端點（以中心點比較）
+        const cardOnRight = cardX + cardW * 0.5 >= box.x + box.w * 0.5;
+        const fromX = cardOnRight ? box.x + box.w : box.x;
         const fromY = box.y + 18 * S;
-        const toX = cardX >= box.x + box.w ? cardX : cardX + cardW;
+        const toX = cardOnRight ? cardX : cardX + cardW;
         const toY = cardY + 26 * S;
         hudCtx.moveTo(fromX, fromY);
         hudCtx.lineTo((fromX + toX) * 0.5, fromY);

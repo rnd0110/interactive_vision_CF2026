@@ -1399,6 +1399,11 @@
     }
     // 頭頂堆疊：每人維護一個「目前最上緣 Y」，每個樣式把自己的區塊畫在其上並更新最上緣，
     // 間距 = 字體大小的 1/6，會隨字體即時縮放。
+    function textExt(ctx, font, text) {
+      ctx.font = font;
+      const t = ctx.measureText(text);
+      return { asc: t.actualBoundingBoxAscent, desc: t.actualBoundingBoxDescent };
+    }
     function stackTop(env, sub, box) {
       if (!env.useStack || !env.stack) return box.y - 6 * env.S;
       return env.stack.has(sub) ? env.stack.get(sub) : box.y - 6 * env.S;
@@ -1411,13 +1416,14 @@
       const { cw, ch, dpr, S, subjects } = env;
       const list = subjects || trackedSubjects;
       const items = [];
+      const floorY = env.useStack ? -1e9 : topFloorY;
       list.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
         const cx = box.x + box.w * 0.5;
         const headR = Math.max(16 * S, Math.min(box.w * 0.24, box.h * 0.14));
         const headY = box.y + headR * 1.15;
-        const baseY = Math.max(topFloorY, stackTop(env, sub, box) - 10 * S);
+        const baseY = Math.max(floorY, stackTop(env, sub, box) - 10 * S);
         let face = null;
         if (sub.face) {
           const p = mapNormToScreen(sub.face.x, sub.face.y, 0, sub.face.h);
@@ -1436,7 +1442,7 @@
           if (!hit) break;
           y -= tagH + 4 * S;
         }
-        it.tagY = Math.max(topFloorY, Math.min(ch - 24 * dpr, y));
+        it.tagY = Math.max(floorY, Math.min(ch - 24 * dpr, y));
         placed.push({ cx: it.cx, y: it.tagY });
         if (pushUp > 0) stackSet(env, it.sub, it.tagY - pushUp);
       });
@@ -1635,23 +1641,30 @@
       items.forEach(({ sub, cx, tagY, box }, idx) => {
         if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
         const m = overheadScale(box, S);
-        // 固定在人物框正上方（框外），不做堆疊或上下跳動
-        const y = Math.round(Math.max(28 * S * m, stackTop(env, sub, box) - 19 * S * m));
-        stackSet(env, sub, y - 16 * S * m - 1.6 * S * m);
+        // 固定在人物框正上方（框外）；以實際字形量測排版，行距 = 字體 1/6
+        const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
+        const lvFont = `700 ${9.5 * S * m}px \"JetBrains Mono\", monospace`;
+        const heartFont = `700 ${11 * S * m}px monospace`;
+        const lvText = `LV.${sub.level}`;
+        const eH = textExt(ctx, heartFont, hearts);
+        const eL = textExt(ctx, lvFont, lvText);
+        const gap = (9.5 * S * m) / 6;
+        const heartsBase = stackTop(env, sub, box) - eH.desc;
+        const lvBase = heartsBase - eH.asc - gap;
+        stackSet(env, sub, lvBase - eL.asc - gap);
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 ${9.5 * S * m}px "JetBrains Mono", monospace`;
+        ctx.font = lvFont;
         ctx.fillStyle = '#090d16';
-        ctx.fillText(`LV.${sub.level}`, cx + 1, y - 9 * S * m + 1);
+        ctx.fillText(lvText, cx + 1, lvBase + 1);
         ctx.fillStyle = '#facc15';
-        ctx.fillText(`LV.${sub.level}`, cx, y - 9 * S * m);
+        ctx.fillText(lvText, cx, lvBase);
 
-        const hearts = sub.hp > 0.78 ? '♥♥♥' : sub.hp > 0.48 ? '♥♥♡' : '♥♡♡';
-        ctx.font = `700 ${11 * S * m}px monospace`;
+        ctx.font = heartFont;
         ctx.fillStyle = '#ef4444';
-        ctx.fillText(hearts, cx, y + 3 * S * m);
+        ctx.fillText(hearts, cx, heartsBase);
         ctx.restore();
       });
 
@@ -1784,20 +1797,27 @@
         // 短垂直連接線 + 2 行戰鬥力讀數
         }
 
-        const labelY = Math.max(26 * S * m, stackTop(env, sub, box) - 5 * S * m);
-        stackSet(env, sub, labelY - 15 * S * m - 2.5 * S * m);
+        const lblFont = `700 ${8 * S * m}px \"JetBrains Mono\", monospace`;
+        const numFont = `700 ${15 * S * m}px \"Rajdhani\", sans-serif`;
+        const lblText = isEx ? 'OVER LIMIT' : 'POWER';
+        const livePwr = Math.round(sub.power + sub.motion * 4800 + Math.sin(timeSec * 6.5 + sub.seed) * 260);
+        const numText = livePwr.toLocaleString();
+        const eN = textExt(ctx, numFont, '0123456789,');
+        const eL = textExt(ctx, lblFont, lblText);
+        const gap = (15 * S * m) / 6;
+        const numBase = stackTop(env, sub, box) - eN.desc;
+        const lblBase = numBase - eN.asc - gap - eL.desc;
+        stackSet(env, sub, lblBase - eL.asc - gap);
 
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 ${8 * S * m}px "JetBrains Mono", monospace`;
+        ctx.font = lblFont;
         ctx.fillStyle = col;
-        ctx.fillText(isEx ? 'OVER LIMIT' : 'POWER', cx, labelY - 9 * S);
-
-        const livePwr = Math.round(sub.power + sub.motion * 4800 + Math.sin(timeSec * 6.5 + sub.seed) * 260);
-        ctx.font = `700 ${15 * S * m}px "Rajdhani", sans-serif`;
+        ctx.fillText(lblText, cx, lblBase);
+        ctx.font = numFont;
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(livePwr.toLocaleString(), cx, labelY + 4 * S);
+        ctx.fillText(numText, cx, numBase);
         ctx.restore();
       });
     }

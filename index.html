@@ -387,6 +387,9 @@
         <button id="btnSwitchMode" class="py-2 px-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 text-sky-100 font-mono-tech transition cursor-pointer">
           Switch to Simulation
         </button>
+        <button id="btnResetSettings" class="col-span-2 py-1.5 px-2.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[11px] transition cursor-pointer">
+          Reset All Settings to Default
+        </button>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -3072,6 +3075,92 @@
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const name = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
       $('gpuInfo').textContent = `GPU: ${name}`;
+    }
+
+    // =========================================================================
+    // 自動保存設定（localStorage）：展示視窗不存檔，設定一律跟隨控制台
+    // =========================================================================
+    const SETTINGS_KEY = 'sync-vision-settings-v1';
+    const SAVE_KEYS = ['bgColorHex', 'bgDepth', 'frameColorHex', 'glowIntensity', 'shaderMode', 'dotSize', 'contrast', 'exposure',
+      'hudScale', 'pixelDialogScale', 'styleColors', 'camRes', 'hudStyles', 'hudCombine', 'smoothing', 'mirror', 'showHud',
+      'headRing', 'headRingScale'];
+    const RANGE_CTRLS = { bgDepth: 'sliderBgDepth', glowIntensity: 'sliderGlowIntensity', dotSize: 'sliderDotSize', contrast: 'sliderContrast',
+      exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing' };
+    const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing' };
+
+    function saveSettings() {
+      if (isDisplay) return;
+      try {
+        const out = {};
+        SAVE_KEYS.forEach((k) => { out[k] = CONFIG[k]; });
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(out));
+      } catch (err) { /* 無痕模式等情況無法存檔，忽略 */ }
+    }
+
+    function loadSettings() {
+      if (isDisplay) return;
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (err) { return; }
+      if (!saved || typeof saved !== 'object') return;
+      const HEX = /^#[0-9a-fA-F]{6}$/;
+      // 以既有控制項的事件處理器套用數值，確保文字與狀態同步
+      Object.entries(RANGE_CTRLS).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        const v = saved[k];
+        if (typeof v !== 'number' || !isFinite(v)) return;
+        el.value = String(v);
+        el.dispatchEvent(new Event('input'));
+      });
+      Object.entries(CHECK_CTRLS).forEach(([k, id]) => {
+        if (typeof saved[k] !== 'boolean') return;
+        const el = document.getElementById(id);
+        el.checked = saved[k];
+        el.dispatchEvent(new Event('change'));
+      });
+      if (HEX.test(saved.bgColorHex)) setBgColor(saved.bgColorHex);
+      if (HEX.test(saved.frameColorHex)) setFrameColor(saved.frameColorHex);
+      if (Number.isInteger(saved.shaderMode)) {
+        const b = document.querySelector(`.shader-mode-btn[data-shader="${saved.shaderMode}"]`);
+        if (b) b.click();
+      }
+      if (['overlay', 'mix'].includes(saved.hudCombine)) {
+        const b = document.querySelector(`.hud-combine-btn[data-hud-combine="${saved.hudCombine}"]`);
+        if (b) b.click();
+      }
+      if (Array.isArray(saved.hudStyles)) {
+        CONFIG.hudStyles = saved.hudStyles.filter((st) => st in HUD_STYLE_LABELS);
+        updateHudStyleUI();
+      }
+      if (saved.styleColors && typeof saved.styleColors === 'object') {
+        Object.entries(saved.styleColors).forEach(([st, hex]) => {
+          if (!(st in HUD_STYLE_LABELS) || !HEX.test(hex)) return;
+          CONFIG.styleColors[st] = hex;
+          const picker = document.querySelector(`#styleColorList input[data-style="${st}"]`);
+          if (picker) picker.value = hex;
+        });
+      }
+      const sel = document.getElementById('selCamRes');
+      if (typeof saved.camRes === 'string' && [...sel.options].some((o) => o.value === saved.camRes)) {
+        sel.value = saved.camRes;
+        CONFIG.camRes = saved.camRes;
+      }
+    }
+
+    if (!isDisplay) {
+      loadSettings();
+      // 任何控制項變動後延遲存檔（Reset 按鈕等點擊也涵蓋）
+      let saveTimer = 0;
+      let resetting = false;
+      const queueSave = () => { if (resetting) return; clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 250); };
+      settingsPanel.addEventListener('input', queueSave);
+      settingsPanel.addEventListener('change', queueSave);
+      settingsPanel.addEventListener('click', queueSave);
+      document.getElementById('btnResetSettings').addEventListener('click', () => {
+        resetting = true;
+        clearTimeout(saveTimer);
+        try { localStorage.removeItem(SETTINGS_KEY); } catch (err) { /* ignore */ }
+        location.reload();
+      });
     }
 
     window.addEventListener('resize', handleResize);

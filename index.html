@@ -1621,7 +1621,7 @@
         if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
         const m = Math.max(1.3, Math.min(2.4, (box.w * 0.25) / (34 * S)));
         // 固定在人物框正上方（框外），不做堆疊或上下跳動
-        const y = Math.round(Math.max(28 * S * m, box.y - 8 * S * m));
+        const y = Math.round(Math.max(28 * S * m, box.y - 8 * S * m - env.yOffset * m * 1.5));
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
@@ -1768,7 +1768,7 @@
         // 短垂直連接線 + 2 行戰鬥力讀數
         }
 
-        const labelY = Math.max(26 * S * m, box.y - 10 * S * m);
+        const labelY = Math.max(26 * S * m, box.y - 10 * S * m - env.yOffset * m * 1.5);
 
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
@@ -2012,11 +2012,6 @@
           cands.push({ x: xx, y: topY });
           cands.push({ x: xx, y: ch - cardH - margin });
         }
-        for (let k = 0; k <= 5; k++) {
-          const yy = topY + (ch - cardH - margin - topY) * (k / 5);
-          cands.push({ x: margin, y: yy });
-          cands.push({ x: cw - cardW - margin, y: yy });
-        }
         const cardArea = cardW * cardH;
         const ownCx = box.x + box.w * 0.5;
         const ownCy = box.y + box.h * 0.5;
@@ -2040,7 +2035,7 @@
           const distOwn = Math.hypot(c.x + cardW * 0.5 - ownCx, c.y + cardH * 0.5 - ownCy);
           const distPrev = prev ? Math.hypot(c.x - prev.x, c.y - prev.y) : 0;
           const score =
-            personOv * 12 + excess * 6 + cardOv * 0.4 + distOwn * 8 * S + distPrev * 25 * S;
+            personOv * 12 + excess * 6 + cardOv * 0.4 + distOwn * 60 * S + distPrev * 25 * S;
           if (!best || score < best.score) best = { score, x: c.x, y: c.y };
         });
         sub._cardTarget = { x: best.x, y: best.y };

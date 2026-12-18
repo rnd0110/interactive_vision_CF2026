@@ -1397,8 +1397,17 @@
     function overheadScale(box, S) {
       return Math.max(1.3, Math.min(2.4, (box.w * 0.25) / (44 * S)));
     }
+    // 回傳「從人物框頂端往上，前面所有頭頂樣式佔用的累積高度」（每塊高度 + 字體 1/6 的間距）
     function overheadSlotOffset(env, box) {
-      return (env.slot || 0) * 32 * env.S * overheadScale(box, env.S);
+      const S = env.S;
+      const m = overheadScale(box, S);
+      let cursor = 6 * S;
+      (env.prevStyles || []).forEach((st) => {
+        if (st === 'pixel') cursor += 21.5 * S * m + 1.6 * S * m;
+        else if (st === 'scouter') cursor += 19 * S * m + 2.5 * S * m;
+        else cursor += 26 * S + 2 * S;
+      });
+      return cursor;
     }
 
     function buildMultiHudItems(env, tagW, tagH, topFloorY) {
@@ -1411,7 +1420,7 @@
         const cx = box.x + box.w * 0.5;
         const headR = Math.max(16 * S, Math.min(box.w * 0.24, box.h * 0.14));
         const headY = box.y + headR * 1.15;
-        const baseY = Math.max(topFloorY, box.y - 16 * S - overheadSlotOffset(env, box));
+        const baseY = Math.max(topFloorY, box.y - 10 * S - overheadSlotOffset(env, box));
         let face = null;
         if (sub.face) {
           const p = mapNormToScreen(sub.face.x, sub.face.y, 0, sub.face.h);
@@ -1629,7 +1638,7 @@
         if (activeSub && sub.motion > activeSub.motion) activeSub = sub;
         const m = overheadScale(box, S);
         // 固定在人物框正上方（框外），不做堆疊或上下跳動
-        const y = Math.round(Math.max(28 * S * m, box.y - 8 * S * m - overheadSlotOffset(env, box)));
+        const y = Math.round(Math.max(28 * S * m, box.y - 5.5 * S * m - overheadSlotOffset(env, box)));
         ctx.save();
         ctx.globalAlpha = sub.opacity;
         ctx.textAlign = 'center';
@@ -1776,7 +1785,7 @@
         // 短垂直連接線 + 2 行戰鬥力讀數
         }
 
-        const labelY = Math.max(26 * S * m, box.y - 10 * S * m - overheadSlotOffset(env, box));
+        const labelY = Math.max(26 * S * m, box.y - 4 * S * m - overheadSlotOffset(env, box));
 
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
@@ -1898,7 +1907,7 @@
         activeStyles.forEach((st) => {
           const subs = buckets.get(st);
           if (!subs || subs.length === 0) return;
-          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, slot: 0 };
+          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, prevStyles: [] };
           if (MULTI_HUD_RENDERERS[st]) {
             MULTI_HUD_RENDERERS[st](hudCtx, env);
           } else if (st === 'mecha') {
@@ -1909,11 +1918,11 @@
       }
 
       // 同時疊加模式：依序繪製所有已選樣式，頭頂標籤自動垂直堆疊避讓
-      let overheadLayer = 0;
+      const overheadList = [];
       activeStyles.forEach((st) => {
-        const slot = OVERHEAD_TAG_STYLES.has(st) ? overheadLayer : 0;
-        if (OVERHEAD_TAG_STYLES.has(st)) overheadLayer++;
-        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, slot };
+        const prevStyles = overheadList.slice();
+        if (OVERHEAD_TAG_STYLES.has(st)) overheadList.push(st);
+        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, prevStyles };
         if (MULTI_HUD_RENDERERS[st]) {
           MULTI_HUD_RENDERERS[st](hudCtx, env);
         } else if (st === 'mecha') {

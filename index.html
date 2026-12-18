@@ -2066,15 +2066,22 @@
         hudCtx.strokeStyle = borderAccent;
         hudCtx.lineWidth = 1.2 * S;
         hudCtx.beginPath();
-        // 依卡片實際在人物的左或右側決定連線端點（以中心點比較）
-        const cardOnRight = cardX + cardW * 0.5 >= box.x + box.w * 0.5;
-        const fromX = cardOnRight ? box.x + box.w : box.x;
-        const fromY = box.y + 18 * S;
-        const toX = cardOnRight ? cardX : cardX + cardW;
-        const toY = cardY + 26 * S;
-        hudCtx.moveTo(fromX, fromY);
-        hudCtx.lineTo((fromX + toX) * 0.5, fromY);
-        hudCtx.lineTo(toX, toY);
+        // 連接線：永遠從人物框「外緣」連到卡片，不穿進人物框
+        if (cardX >= box.x + box.w || cardX + cardW <= box.x) {
+          const onRight = cardX >= box.x + box.w;
+          const fromX = onRight ? box.x + box.w : box.x;
+          const fromY = box.y + 18 * S;
+          const toX = onRight ? cardX : cardX + cardW;
+          const toY = cardY + 26 * S;
+          hudCtx.moveTo(fromX, fromY);
+          hudCtx.lineTo((fromX + toX) * 0.5, fromY);
+          hudCtx.lineTo(toX, toY);
+        } else if (cardY + cardH <= box.y || cardY >= box.y + box.h) {
+          const above = cardY + cardH <= box.y;
+          const lx = Math.max(cardX + 12 * S, Math.min(cardX + cardW - 12 * S, box.x + box.w * 0.5));
+          hudCtx.moveTo(lx, above ? box.y : box.y + box.h);
+          hudCtx.lineTo(lx, above ? cardY + cardH : cardY);
+        }
         hudCtx.stroke();
         hudCtx.restore();
 

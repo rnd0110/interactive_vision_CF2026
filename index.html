@@ -2007,7 +2007,6 @@
       const theme = THEMES[style] || THEMES.mecha;
       const borderAccent = hexToRgbaStr(frameColor, 0.72);
 
-      const placedCards = [];
       subjectsList.forEach((sub) => {
         if (sub.opacity < 0.02) return;
         const box = mapNormToScreen(sub.current.x, sub.current.y, sub.current.w, sub.current.h);
@@ -2055,82 +2054,22 @@
         const cardH = 176 * S;
         const margin = 12 * dpr;
 
-        // 規則：1) 不可蓋到任何人物框；2) 盡量不完全蓋住別人的卡片（重疊 ≤ 1/4 可接受）
-        // 候選位置為一組可滑動的網格（自身左右側垂直滑動＋畫面上下邊緣水平滑動），
-        // 目標位置有遲滯（偏好維持現狀），實際位置以緩動追趕，避免突然跳位。
-        const personBoxes = subjectsList
-          .filter((o) => o.opacity >= 0.02)
-          .map((o) => {
-            // 只避開人物本體（框內中央核心區），允許卡片侵入外框邊緣
-            const r = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
-            return { x: r.x + r.w * 0.22, y: r.y + r.h * 0.04, w: r.w * 0.56, h: r.h * 0.96 };
-          });
-        // 頭頂標籤區域（上一幀量得）也視為障礙，但權重較輕
-        const tagBoxes = [];
-        subjectsList.forEach((o) => {
-          if (o.opacity < 0.02 || o._ovTop === undefined) return;
-          const ob = mapNormToScreen(o.current.x, o.current.y, o.current.w, o.current.h);
-          const tw = Math.max(ob.w * 0.5, 130 * S);
-          if (o._ovTop < ob.y - 8 * S) {
-            tagBoxes.push({ x: ob.x + ob.w * 0.5 - tw * 0.5, y: o._ovTop, w: tw, h: ob.y - o._ovTop });
-          }
-        });
-        const topY = 54 * dpr;
-        const clampX = (x) => Math.max(margin, Math.min(cw - cardW - margin, x));
-        const clampY = (y) => Math.max(topY, Math.min(ch - cardH - margin, y));
-        const cands = [];
-        for (let k = 0; k <= 4; k++) {
-          const yy = box.y - 12 * S + (k - 1) * cardH * 0.35;
-          cands.push({ x: box.x + box.w + 16 * S, y: yy });
-          cands.push({ x: box.x - cardW - 16 * S, y: yy });
+        let cardX = box.x + box.w + 16 * S;
+        let cardY = box.y - 12 * S;
+
+        if (cardX + cardW > cw - margin) {
+          cardX = box.x - cardW - 16 * S;
         }
-        for (let k = 0; k <= 8; k++) {
-          const xx = margin + (cw - cardW - 2 * margin) * (k / 8);
-          cands.push({ x: xx, y: topY });
-          cands.push({ x: xx, y: ch - cardH - margin });
+        if (cardX < margin) {
+          cardX = Math.max(margin, Math.min(cw - cardW - margin, box.x + (box.w - cardW) * 0.5));
+          cardY = box.y - cardH - 12 * S;
         }
-        const cardArea = cardW * cardH;
-        const ownCx = box.x + box.w * 0.5;
-        const ownCy = box.y + box.h * 0.5;
-        const prev = sub._cardTarget;
-        let best = null;
-        cands.forEach((c0) => {
-          const c = { x: clampX(c0.x), y: clampY(c0.y) };
-          let personOv = 0;
-          personBoxes.forEach((pb) => {
-            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
-            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
-            if (w > 0 && h > 0) personOv += w * h;
-          });
-          let tagOv = 0;
-          tagBoxes.forEach((pb) => {
-            const w = Math.min(c.x + cardW, pb.x + pb.w) - Math.max(c.x, pb.x);
-            const h = Math.min(c.y + cardH, pb.y + pb.h) - Math.max(c.y, pb.y);
-            if (w > 0 && h > 0) tagOv += w * h;
-          });
-          let cardOv = 0;
-          placedCards.forEach((pc) => {
-            const w = Math.min(c.x + cardW, pc.x + pc.w) - Math.max(c.x, pc.x);
-            const h = Math.min(c.y + cardH, pc.y + pc.h) - Math.max(c.y, pc.y);
-            if (w > 0 && h > 0) cardOv += w * h;
-          });
-          const excess = Math.max(0, cardOv - cardArea * 0.25);
-          const distOwn = Math.hypot(c.x + cardW * 0.5 - ownCx, c.y + cardH * 0.5 - ownCy);
-          const distPrev = prev ? Math.hypot(c.x - prev.x, c.y - prev.y) : 0;
-          const score =
-            personOv * 12 + tagOv * 2 + excess * 6 + cardOv * 0.4 + distOwn * 60 * S + distPrev * 45 * S;
-          if (!best || score < best.score) best = { score, x: c.x, y: c.y };
-        });
-        sub._cardTarget = { x: best.x, y: best.y };
-        if (!sub._cardPos) {
-          sub._cardPos = { x: best.x, y: best.y };
-        } else {
-          sub._cardPos.x += (best.x - sub._cardPos.x) * 0.07;
-          sub._cardPos.y += (best.y - sub._cardPos.y) * 0.07;
+        if (cardY < 54 * dpr) {
+          cardY = Math.max(54 * dpr, box.y + 8 * S);
         }
-        const cardX = sub._cardPos.x;
-        const cardY = sub._cardPos.y;
-        placedCards.push({ x: cardX, y: cardY, w: cardW, h: cardH });
+        if (cardY + cardH > ch - margin) {
+          cardY = Math.max(margin, ch - cardH - margin);
+        }
 
         // 連接折線（Leader Line，套用外框色調與柔和發光）
         hudCtx.save();
@@ -2141,22 +2080,13 @@
         hudCtx.strokeStyle = borderAccent;
         hudCtx.lineWidth = 1.2 * S;
         hudCtx.beginPath();
-        // 連接線：永遠從人物框「外緣」連到卡片，不穿進人物框
-        if (cardX >= box.x + box.w || cardX + cardW <= box.x) {
-          const onRight = cardX >= box.x + box.w;
-          const fromX = onRight ? box.x + box.w : box.x;
-          const fromY = box.y + 18 * S;
-          const toX = onRight ? cardX : cardX + cardW;
-          const toY = cardY + 26 * S;
-          hudCtx.moveTo(fromX, fromY);
-          hudCtx.lineTo((fromX + toX) * 0.5, fromY);
-          hudCtx.lineTo(toX, toY);
-        } else if (cardY + cardH <= box.y || cardY >= box.y + box.h) {
-          const above = cardY + cardH <= box.y;
-          const lx = Math.max(cardX + 12 * S, Math.min(cardX + cardW - 12 * S, box.x + box.w * 0.5));
-          hudCtx.moveTo(lx, above ? box.y : box.y + box.h);
-          hudCtx.lineTo(lx, above ? cardY + cardH : cardY);
-        }
+        const fromX = cardX >= box.x + box.w ? box.x + box.w : box.x;
+        const fromY = box.y + 18 * S;
+        const toX = cardX >= box.x + box.w ? cardX : cardX + cardW;
+        const toY = cardY + 26 * S;
+        hudCtx.moveTo(fromX, fromY);
+        hudCtx.lineTo((fromX + toX) * 0.5, fromY);
+        hudCtx.lineTo(toX, toY);
         hudCtx.stroke();
         hudCtx.restore();
 

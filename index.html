@@ -291,6 +291,13 @@
           </div>
           <input id="sliderHudScale" type="range" min="0.7" max="5.0" step="0.05" value="1.35" class="w-full" />
         </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Pixel Hero Dialog Size</span>
+            <span id="valPixelDialog" class="font-mono-tech text-sky-300">1.00x</span>
+          </div>
+          <input id="sliderPixelDialog" type="range" min="0.5" max="3.0" step="0.05" value="1.0" class="w-full" />
+        </div>
 
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
           <span class="text-slate-200">Head Tracking Ring</span>
@@ -475,6 +482,7 @@
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
       hudScale: 1.35,
+      pixelDialogScale: 1.0, // Pixel Hero 底部對話框大小 0.5 ~ 3.0
       styleColors: {},       // 每個 HUD 樣式各自的外框顏色（未設定則用全域 Frame 色）
       camRes: '1280x720',    // 攝影機解析度
       hudStyles: ['mmorpg', 'pixel', 'scouter', 'mecha'], // 预设开启四个；可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
@@ -1665,6 +1673,14 @@
       });
     }
 
+    const PIXEL_IDLE_MSGS = [
+      "★ IT'S A GREAT DAY. NOTHING HAS HAPPENED HERE...",
+      '★ THE WIND IS CALM. NO ADVENTURERS IN SIGHT.',
+      '★ A SLIME WANDERED BY. THEN LEFT.',
+      '★ THE TOWN IS PEACEFUL TODAY...',
+      '★ SCANNING FOR ADVENTURERS...',
+    ];
+
     // 3) Pixel Hero (Pixel Party — 頭頂像素愛心 + 底部單條共享對話框)
     function renderHudPixel(ctx, env) {
       const { cw, ch, dpr, S, timeSec, frameColor } = env;
@@ -1704,34 +1720,35 @@
       });
 
       // 底部單條共享 JRPG 藍底對話框
-      const dw = Math.min(cw - 28 * dpr, 580 * S);
-      const dh = 46 * S;
+      const D = S * CONFIG.pixelDialogScale;
+      const dw = Math.min(cw - 28 * dpr, 580 * D);
+      const dh = 46 * D;
       const dx = Math.round((cw - dw) * 0.5);
-      const dy = Math.round(ch - dh - 14 * dpr);
+      const dy = Math.round(ch - dh - 34 * dpr);
 
       ctx.save();
       ctx.fillStyle = 'rgba(15, 37, 87, 0.92)';
       ctx.fillRect(dx, dy, dw, dh);
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = 2.4 * S;
-      ctx.strokeRect(dx + 2 * S, dy + 2 * S, dw - 4 * S, dh - 4 * S);
+      ctx.lineWidth = 2.4 * D;
+      ctx.strokeRect(dx + 2 * D, dy + 2 * D, dw - 4 * D, dh - 4 * D);
       ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
-      ctx.lineWidth = 1 * S;
-      ctx.strokeRect(dx + 6 * S, dy + 6 * S, dw - 12 * S, dh - 12 * S);
+      ctx.lineWidth = 1 * D;
+      ctx.strokeRect(dx + 6 * D, dy + 6 * D, dw - 12 * D, dh - 12 * D);
 
       const partyCount = items.length;
       const msg = activeSub
         ? `★ PARTY OF ${partyCount}! ${activeSub.shortClass} USED "${activeSub.skillName}"!`
-        : '★ SCANNING FOR ADVENTURERS...';
-      ctx.font = `700 ${11.5 * S}px "JetBrains Mono", monospace`;
+        : PIXEL_IDLE_MSGS[Math.floor(timeSec / 5) % PIXEL_IDLE_MSGS.length];
+      ctx.font = `700 ${11.5 * D}px "JetBrains Mono", monospace`;
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(msg, dx + 14 * S, dy + dh * 0.5);
+      ctx.fillText(msg, dx + 14 * D, dy + dh * 0.5);
 
       if (tick % 2 === 0) {
         ctx.textAlign = 'right';
-        ctx.fillText('▼', dx + dw - 12 * S, dy + dh * 0.5 + 1 * S);
+        ctx.fillText('▼', dx + dw - 12 * D, dy + dh * 0.5 + 1 * D);
       }
       ctx.restore();
     }
@@ -2801,6 +2818,11 @@
     document.getElementById('sliderHudScale').addEventListener('input', (e) => {
       CONFIG.hudScale = parseFloat(e.target.value);
       document.getElementById('valHudScale').textContent = `${CONFIG.hudScale.toFixed(2)}x`;
+    });
+
+    document.getElementById('sliderPixelDialog').addEventListener('input', (e) => {
+      CONFIG.pixelDialogScale = parseFloat(e.target.value);
+      document.getElementById('valPixelDialog').textContent = `${CONFIG.pixelDialogScale.toFixed(2)}x`;
     });
 
     function updateHudStyleUI() {

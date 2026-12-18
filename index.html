@@ -234,6 +234,11 @@
         </div>
 
         <div class="space-y-1">
+          <div class="text-slate-200">Per-Style Frame Colors</div>
+          <div id="styleColorList" class="space-y-1"></div>
+        </div>
+
+        <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
             <span>Glow Intensity</span>
             <span id="valGlowIntensity" class="font-mono-tech text-sky-300">25%</span>
@@ -470,6 +475,7 @@
       contrast: 1.35,        // 0.6 ~ 2.5
       exposure: 0.02,        // -0.35 ~ +0.35
       hudScale: 1.35,
+      styleColors: {},       // 每個 HUD 樣式各自的外框顏色（未設定則用全域 Frame 色）
       camRes: '1280x720',    // 攝影機解析度
       hudStyles: ['mmorpg', 'pixel', 'scouter', 'mecha'], // 预设开启四个；可多選：'mmorpg' | 'versus' | 'pixel' | 'phantom' | 'scouter' | 'arcana' | 'mecha'
       hudCombine: 'overlay', // 'overlay'（同時疊加） | 'mix'（每人分派不同樣式）
@@ -1957,7 +1963,7 @@
         activeStyles.forEach((st) => {
           const subs = buckets.get(st);
           if (!subs || subs.length === 0) return;
-          const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: subs, stack: new Map(), useStack: OVERHEAD_TAG_STYLES.has(st) };
+          const env = { cw, ch, dpr, S, timeSec, frameColor: CONFIG.styleColors[st] || frameColor, glowNorm, glowBlur, subjects: subs, stack: new Map(), useStack: OVERHEAD_TAG_STYLES.has(st) };
           if (MULTI_HUD_RENDERERS[st]) {
             MULTI_HUD_RENDERERS[st](hudCtx, env);
           } else if (st === 'mecha') {
@@ -1971,7 +1977,7 @@
       // 同時疊加模式：依序繪製所有已選樣式，頭頂標籤自動垂直堆疊避讓
       const stack = new Map();
       activeStyles.forEach((st) => {
-        const env = { cw, ch, dpr, S, timeSec, frameColor, glowNorm, glowBlur, subjects: trackedSubjects, stack, useStack: OVERHEAD_TAG_STYLES.has(st) };
+        const env = { cw, ch, dpr, S, timeSec, frameColor: CONFIG.styleColors[st] || frameColor, glowNorm, glowBlur, subjects: trackedSubjects, stack, useStack: OVERHEAD_TAG_STYLES.has(st) };
         if (MULTI_HUD_RENDERERS[st]) {
           MULTI_HUD_RENDERERS[st](hudCtx, env);
         } else if (st === 'mecha') {
@@ -2677,8 +2683,42 @@
       });
     }
 
+    // 每個 HUD 樣式獨立外框顏色：顏色選擇器 + Reset（回到全域 Frame 色）
+    function buildStyleColorList() {
+      const list = document.getElementById('styleColorList');
+      Object.keys(HUD_STYLE_LABELS).forEach((st) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-2 py-1 rounded-lg bg-slate-900/70 border border-sky-300/20 text-[11px]';
+        const name = document.createElement('span');
+        name.className = 'text-slate-200';
+        name.textContent = HUD_STYLE_LABELS[st];
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2';
+        const reset = document.createElement('button');
+        reset.textContent = 'Reset';
+        reset.className = 'text-[10px] text-sky-300/80 hover:text-sky-200 cursor-pointer';
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.className = 'w-6 h-6 cursor-pointer';
+        picker.value = CONFIG.styleColors[st] || CONFIG.frameColorHex;
+        picker.dataset.style = st;
+        picker.addEventListener('input', () => { CONFIG.styleColors[st] = picker.value; });
+        reset.addEventListener('click', () => {
+          delete CONFIG.styleColors[st];
+          picker.value = CONFIG.frameColorHex;
+        });
+        right.append(reset, picker);
+        row.append(name, right);
+        list.appendChild(row);
+      });
+    }
+    buildStyleColorList();
+
     function setFrameColor(hex) {
       CONFIG.frameColorHex = hex;
+      document.querySelectorAll('#styleColorList input[type=color]').forEach((el) => {
+        if (!CONFIG.styleColors[el.dataset.style]) el.value = hex;
+      });
       document.getElementById('pickerFrameColor').value = hex;
       document.getElementById('valFrameHex').textContent = hex.toUpperCase();
 

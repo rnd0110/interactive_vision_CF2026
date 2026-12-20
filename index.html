@@ -105,7 +105,6 @@
 </head>
 <body>
   <!-- 攝影機來源（不顯示；Safari 需保留在版面中才會持續解碼） -->
-  <div id="recBadge" class="hidden fixed top-3 right-3 z-[9999] px-2.5 py-1 rounded-md bg-black/70 text-red-400 font-bold text-sm pointer-events-none">● REC</div>
   <video id="videoEl" playsinline muted autoplay class="fixed w-px h-px opacity-0 pointer-events-none"></video>
   <canvas id="glCanvas" class="fixed inset-0 w-full h-full z-0"></canvas>
   <canvas id="hudCanvas" class="fixed inset-0 w-full h-full z-10 pointer-events-none"></canvas>
@@ -388,10 +387,10 @@
         </label>
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
-            <span>Start After Facing Camera For</span>
-            <span id="valRecDwell" class="font-mono-tech text-sky-300">3.0 s</span>
+            <span>Start After Looking At Screen For</span>
+            <span id="valRecDwell" class="font-mono-tech text-sky-300">5.0 s</span>
           </div>
-          <input id="sliderRecDwell" type="range" min="1" max="10" step="0.5" value="3" class="w-full" />
+          <input id="sliderRecDwell" type="range" min="1" max="10" step="0.5" value="5" class="w-full" />
         </div>
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
@@ -533,7 +532,7 @@
       headRing: true,        // Power Scouter 頭部追蹤圓圈
       headRingScale: 1.0,    // 0.5 ~ 2.0
       autoRecord: false,     // 自動錄影：只錄停下來看鏡頭互動的人
-      recDwell: 3,           // 面向鏡頭停留幾秒才開始錄
+      recDwell: 5,           // 看著鏡頭超過幾秒才開始錄
       recNear: 0.55,         // 人物高度佔畫面比例下限（太遠的不算）
       recLoiter: 45,         // 停留超過幾秒視為逗留者，不再觸發錄影
       recMax: 30,            // 單段影片最長秒數
@@ -2511,7 +2510,7 @@
         const bb = d.boundingBox;
         if (!bb) return;
         const off = Math.abs(bb.originX + bb.width / 2 - faceCanvas.width / 2);
-        if (!best || off < best.off) best = { bb, off };
+        if (!best || off < best.off) best = { bb, off, keypoints: d.keypoints };
       });
 
       if (best) {
@@ -2521,6 +2520,14 @@
           y: (sy + (best.bb.originY + best.bb.height / 2) * k) / H,
           h: (best.bb.height * k) / H
         };
+        // 正臉判斷：鼻尖偏離兩眼中點不超過眼距的 0.35 倍（側臉、轉頭不算在看）
+        const kp = best.keypoints;
+        if (kp && kp.length >= 3) {
+          const eyeDist = Math.abs(kp[0].x - kp[1].x);
+          sub.looking = eyeDist > 0 && Math.abs(kp[2].x - (kp[0].x + kp[1].x) / 2) / eyeDist < 0.35;
+        } else {
+          sub.looking = true;
+        }
         sub.faceMisses = 0;
       } else if (++sub.faceMisses >= 3) {
         sub.faceTarget = null;
@@ -2535,7 +2542,7 @@
     const recCtx = recCanvas.getContext('2d');
 
     function isEngaging(sub) {
-      const facing = STATE.mode !== 'camera' || !faceDetector || !!sub.faceTarget;
+      const facing = STATE.mode !== 'camera' || !faceDetector || (!!sub.faceTarget && sub.looking !== false);
       return sub.missedFrames <= 2 && sub.current.h >= CONFIG.recNear && sub.motion < 0.45 && facing;
     }
 
@@ -2564,7 +2571,6 @@
       recorder.start(1000);
       REC.recorder = recorder;
       REC.start = REC.lastSeen = now;
-      $('recBadge').classList.remove('hidden');
     }
 
     function stopClip(now = performance.now()) {
@@ -2573,7 +2579,6 @@
       REC.recorder = null;
       REC.people.clear();
       REC.cooldownUntil = now + 5000;
-      $('recBadge').classList.add('hidden');
     }
 
     function drawRecFrame(now) {
@@ -3158,9 +3163,6 @@
     // 控制台提供給展示視窗呼叫的介面
     window.__syncVision = {
       getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount, preview: previewOn }),
-      reportRec(on) {
-        $('recBadge').classList.toggle('hidden', !on);
-      },
       reportFps(fps) {
         fpsCounter.textContent = `${fps} FPS`;
       },
@@ -3194,7 +3196,6 @@
       if (config.camRes !== appliedCamRes) applyCamRes();
       if (state.preview) api.pushFrame(glCanvas, hudCanvas, STATE.fps);
       else api.reportFps(STATE.fps);
-      api.reportRec(!!REC.recorder);
     }
 
     function toggleFullscreen() {

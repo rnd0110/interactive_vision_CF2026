@@ -310,6 +310,13 @@
           </div>
           <input id="sliderHeadRing" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full" />
         </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Person Frame Width</span>
+            <span id="valBoxWidth" class="font-mono-tech text-sky-300">80%</span>
+          </div>
+          <input id="sliderBoxWidth" type="range" min="0.5" max="1" step="0.05" value="0.8" class="w-full" />
+        </div>
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-slate-200">
@@ -433,6 +440,14 @@
           <div>Head angle now: <span id="recYaw">--</span></div>
           <div>Clips: <span id="recClips">0</span> · People: <span id="recPeople">0</span> · Size: <span id="recSize">0 MB</span></div>
         </div>
+        <div class="px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 text-[11px] space-y-1.5">
+          <div class="text-slate-200">Save Videos To: <span id="recFolder" class="font-mono-tech text-sky-300 break-all">Downloads</span></div>
+          <div id="recFolderNote" class="hidden text-amber-300"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnRecFolder" class="py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 text-sky-100 cursor-pointer disabled:opacity-40 disabled:cursor-default">Choose Folder</button>
+            <button id="btnRecFolderClear" class="py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer">Use Downloads</button>
+          </div>
+        </div>
         <button id="btnRecReset" class="w-full py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[11px] cursor-pointer">Reset Recording Counters</button>
       </div>
 
@@ -552,6 +567,7 @@
       showHud: true,
       headRing: true,        // Power Scouter 頭部追蹤圓圈
       headRingScale: 1.0,    // 0.5 ~ 2.0
+      boxWidth: 0.8,         // 人物外框寬度（相對偵測結果）
       autoRecord: false,     // 自動錄影：只錄停下來看鏡頭互動的人
       recDwell: 5,           // 看著鏡頭超過幾秒才開始錄
       recNear: 0.55,         // 人物高度佔畫面比例下限（太遠的不算）
@@ -1195,7 +1211,27 @@
       trackedSubjects.forEach((sub) => rollAnimeProfile(sub));
     }
 
-    function updateTracker(detections) {
+    // 兩個人靠在一起時，偵測器偶爾只給一個大框：丟掉它，暫時沿用原本的兩個框
+    function dropMergedBoxes(detections) {
+      const held = new Set();
+      const kept = detections.filter((det) => {
+        const covered = trackedSubjects.filter((sub) => {
+          const t = sub.target;
+          const cx = t.x + t.w * 0.5;
+          const cy = t.y + t.h * 0.5;
+          return sub.missedFrames <= 2 && cx > det.x && cx < det.x + det.w && cy > det.y && cy < det.y + det.h;
+        });
+        if (covered.length < 2 || det.w < 1.4 * Math.max(...covered.map((sub) => sub.target.w))) return true;
+        // 最多沿用約 3 秒，避免舊框卡住不走
+        if (covered.some((sub) => (sub.mergedFrames || 0) >= 30)) return true;
+        covered.forEach((sub) => held.add(sub));
+        return false;
+      });
+      return { kept, held };
+    }
+
+    function updateTracker(rawDetections) {
+      const { kept: detections, held } = dropMergedBoxes(rawDetections);
       const matchedSubjectIndices = new Set();
       const matchedDetIndices = new Set();
 
@@ -1222,6 +1258,7 @@
           matchedDetIndices.add(dIdx);
           trackedSubjects[bestIdx].target = { ...det };
           trackedSubjects[bestIdx].missedFrames = 0;
+          if (!held.has(trackedSubjects[bestIdx])) trackedSubjects[bestIdx].mergedFrames = 0;
           if (det.face) trackedSubjects[bestIdx].faceTarget = det.face;
         }
       });
@@ -1233,7 +1270,10 @@
       });
 
       trackedSubjects.forEach((sub, sIdx) => {
-        if (!matchedSubjectIndices.has(sIdx)) {
+        if (held.has(sub)) {
+          sub.mergedFrames = (sub.mergedFrames || 0) + 1;
+          if (!matchedSubjectIndices.has(sIdx)) sub.missedFrames = 0;
+        } else if (!matchedSubjectIndices.has(sIdx)) {
           sub.missedFrames++;
         }
       });
@@ -2573,6 +2613,53 @@
       st.clips += 1; st.people += people; st.bytes += bytes;
       try { localStorage.setItem(REC_STATS_KEY, JSON.stringify(st)); } catch (err) { /* ignore */ }
     }
+    // 影片存放資料夾（Chrome / Edge）：handle 存在 IndexedDB，展示視窗也讀得到
+    const REC_ERR_KEY = 'sync-vision-rec-save-error';
+    function folderStore(mode, run) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('sync-vision', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('kv');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('kv', mode);
+          const req = run(tx.objectStore('kv'));
+          tx.oncomplete = () => { db.close(); resolve(req.result); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
+    }
+    const loadRecFolder = () => folderStore('readonly', (st) => st.get('recFolder')).catch(() => null);
+
+    function downloadClip(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    // 寫入選定資料夾；沒有權限或寫入失敗就改用下載，影片不能遺失
+    async function saveClip(blob, name) {
+      const dir = await loadRecFolder();
+      let error = '';
+      if (dir) {
+        try {
+          if (await dir.queryPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('permission not granted');
+          const file = await dir.getFileHandle(name, { create: true });
+          const out = await file.createWritable();
+          await out.write(blob);
+          await out.close();
+        } catch (err) {
+          console.warn('Saving to folder failed:', err);
+          error = `Last clip went to Downloads (${err.message || err.name}).`;
+          downloadClip(blob, name);
+        }
+      } else {
+        downloadClip(blob, name);
+      }
+      try { localStorage.setItem(REC_ERR_KEY, error); } catch (err) { /* ignore */ }
+    }
+
     // 目前狀態：是否錄影中，以及最靠近（最高大）那個人的頭部角度
     function currentRecStatus() {
       let near = null;
@@ -2606,11 +2693,7 @@
         if (!chunks.length) return;
         const blob = new Blob(chunks, { type: mime });
         const stamp = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `visitor-${stamp}.${mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        saveClip(blob, `visitor-${stamp}.${mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`);
         addRecStats(recorder.people || 0, blob.size);
       };
       recorder.start(1000);
@@ -2729,9 +2812,9 @@
               const bb = d.boundingBox;
               if (!bb) return;
               normDetections.push({
-                x: bb.originX / STATE.sourceWidth,
+                x: (bb.originX + bb.width * (1 - CONFIG.boxWidth) / 2) / STATE.sourceWidth,
                 y: bb.originY / STATE.sourceHeight,
-                w: bb.width / STATE.sourceWidth,
+                w: bb.width * CONFIG.boxWidth / STATE.sourceWidth,
                 h: bb.height / STATE.sourceHeight
               });
             });
@@ -3090,6 +3173,10 @@
       CONFIG.headRingScale = parseFloat(e.target.value);
       document.getElementById('valHeadRing').textContent = `${CONFIG.headRingScale.toFixed(2)}x`;
     });
+    document.getElementById('sliderBoxWidth').addEventListener('input', (e) => {
+      CONFIG.boxWidth = parseFloat(e.target.value);
+      document.getElementById('valBoxWidth').textContent = `${Math.round(CONFIG.boxWidth * 100)}%`;
+    });
     document.getElementById('chkAutoRec').addEventListener('change', (e) => {
       CONFIG.autoRecord = e.target.checked;
     });
@@ -3232,6 +3319,49 @@
       try { localStorage.removeItem(REC_STATS_KEY); } catch (err) { /* ignore */ }
     });
 
+    // 資料夾選擇只在控制台；重新開啟網頁後瀏覽器可能要求再授權一次
+    let recDir = null;
+    async function refreshRecFolder() {
+      recDir = await loadRecFolder();
+      const perm = recDir ? await recDir.queryPermission({ mode: 'readwrite' }).catch(() => 'denied') : 'granted';
+      let note = '';
+      try { note = localStorage.getItem(REC_ERR_KEY) || ''; } catch (err) { /* ignore */ }
+      if (!window.showDirectoryPicker) note = 'Choosing a folder needs Chrome or Edge.';
+      else if (perm !== 'granted') note = 'Folder access needed: click "Allow Folder". Until then clips go to Downloads.';
+      else if (!recDir) note = '';
+      $('recFolder').textContent = recDir ? recDir.name : 'Downloads';
+      $('recFolderNote').textContent = note;
+      $('recFolderNote').classList.toggle('hidden', !note);
+      $('btnRecFolder').textContent = perm !== 'granted' ? 'Allow Folder' : 'Choose Folder';
+      $('btnRecFolder').dataset.needsAccess = perm !== 'granted' ? '1' : '';
+      $('btnRecFolder').disabled = !window.showDirectoryPicker;
+    }
+    $('btnRecFolder').addEventListener('click', async () => {
+      try {
+        if ($('btnRecFolder').dataset.needsAccess && recDir) {
+          await recDir.requestPermission({ mode: 'readwrite' });
+        } else {
+          const dir = await window.showDirectoryPicker({ id: 'sync-vision-clips', mode: 'readwrite' });
+          await folderStore('readwrite', (st) => st.put(dir, 'recFolder'));
+          localStorage.removeItem(REC_ERR_KEY);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') console.warn('Folder selection failed:', err);
+      }
+      refreshRecFolder();
+    });
+    $('btnRecFolderClear').addEventListener('click', async () => {
+      try {
+        await folderStore('readwrite', (st) => st.delete('recFolder'));
+        localStorage.removeItem(REC_ERR_KEY);
+      } catch (err) { console.warn(err); }
+      refreshRecFolder();
+    });
+    if (!isDisplay) {
+      refreshRecFolder();
+      setInterval(refreshRecFolder, 2000);
+    }
+
     window.__syncVision = {
       getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount, preview: previewOn }),
       reportRec(status) {
@@ -3308,10 +3438,10 @@
     const SETTINGS_KEY = 'sync-vision-settings-v1';
     const SAVE_KEYS = ['bgColorHex', 'bgDepth', 'frameColorHex', 'glowIntensity', 'shaderMode', 'dotSize', 'contrast', 'exposure',
       'hudScale', 'pixelDialogScale', 'styleColors', 'camRes', 'hudStyles', 'hudCombine', 'smoothing', 'mirror', 'showHud',
-      'headRing', 'headRingScale',
+      'headRing', 'headRingScale', 'boxWidth',
       'autoRecord', 'recDwell', 'recNear', 'recLoiter', 'recMax', 'gazeOffset', 'gazeTolerance'];
     const RANGE_CTRLS = { bgDepth: 'sliderBgDepth', glowIntensity: 'sliderGlowIntensity', dotSize: 'sliderDotSize', contrast: 'sliderContrast',
-      exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing',
+      exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing', boxWidth: 'sliderBoxWidth',
       recDwell: 'sliderRecDwell', recNear: 'sliderRecNear', recLoiter: 'sliderRecLoiter', recMax: 'sliderRecMax',
       gazeOffset: 'sliderGazeOffset', gazeTolerance: 'sliderGazeTol' };
     const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing', autoRecord: 'chkAutoRec' };

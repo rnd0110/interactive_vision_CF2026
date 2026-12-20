@@ -52,6 +52,7 @@ interactive_vision_CF2026/
 | 角色與追蹤器 | `rollAnimeProfile` / `updateTracker` / `stepTrackerSmoothing` | ~961 / ~1058 | 跨幀追蹤 `trackedSubjects`，每個人物含 `unitId`, `classTitle`（全名）, `shortClass`（簡稱）；名稱表為 `ANIME_CLASSES`（`{full, short}`）, `level`, `rankInfo`, `statusInfo`, `stats[5]`, `power`, `hp`, `hpLag`, `elementColor`, `skillName`, `motion` (`0–1`), `combo`, `age`, `seed` |
 | 多人 HUD 排版 | `buildMultiHudItems(env, tagW, tagH, topFloorY)` | ~1309 | 估算每人頭部位置 `(cx, headY, headR)`，左到右排序並自動垂直錯開 `tagY` |
 | 7 套 HUD 渲染器 | `MULTI_HUD_RENDERERS` / `renderHUD` / `renderClassicHudForSubjects` | ~1764–1824 | `mmorpg`（RPG 頭頂名牌）、`versus`（街機格鬥隊伍）、`pixel`（像素勇者＋底部共享對話框）、`phantom`（怪盜精簡標籤）、`scouter`（戰鬥力偵測鏡）、`arcana`（星輝魔導頭環）、`mecha`（原版經典側邊資料卡） |
+| 自動錄影 | `updateRecorder` / `startClip` / `stopClip` | ~2500 | 只錄停留且面向鏡頭的人；路過與逗留者不觸發。錄 WebGL＋HUD 合成畫面，下載到本機 |
 | 主迴圈 | `renderLoop(now)` | ~2208 | 攝影機／模擬更新 → WebGL 著色器繪製 → `renderHUD(timeSec)` |
 | 事件綁定 | `updateHudStyleUI()` | ~2485 | 處理 HUD 多選開關、Overlay/Mix 模式切換、滑桿與快捷鍵 `H` |
 

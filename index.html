@@ -105,6 +105,7 @@
 </head>
 <body>
   <!-- 攝影機來源（不顯示；Safari 需保留在版面中才會持續解碼） -->
+  <div id="recBadge" class="hidden fixed top-3 right-3 z-[9999] px-2.5 py-1 rounded-md bg-black/70 text-red-400 font-bold text-sm pointer-events-none">● REC</div>
   <video id="videoEl" playsinline muted autoplay class="fixed w-px h-px opacity-0 pointer-events-none"></video>
   <canvas id="glCanvas" class="fixed inset-0 w-full h-full z-0"></canvas>
   <canvas id="hudCanvas" class="fixed inset-0 w-full h-full z-10 pointer-events-none"></canvas>
@@ -379,6 +380,42 @@
         </label>
       </div>
 
+      <div class="space-y-2.5 pt-2.5 border-t border-sky-300/15">
+        <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">05 // Auto Record</div>
+        <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
+          <span class="text-slate-200">Record Visitors Who Interact</span>
+          <input id="chkAutoRec" type="checkbox" class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+        </label>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Start After Facing Camera For</span>
+            <span id="valRecDwell" class="font-mono-tech text-sky-300">3.0 s</span>
+          </div>
+          <input id="sliderRecDwell" type="range" min="1" max="10" step="0.5" value="3" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Min Person Height (closeness)</span>
+            <span id="valRecNear" class="font-mono-tech text-sky-300">55%</span>
+          </div>
+          <input id="sliderRecNear" type="range" min="0.3" max="0.9" step="0.05" value="0.55" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Ignore People Staying Longer Than</span>
+            <span id="valRecLoiter" class="font-mono-tech text-sky-300">45 s</span>
+          </div>
+          <input id="sliderRecLoiter" type="range" min="15" max="180" step="5" value="45" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-200">
+            <span>Max Clip Length</span>
+            <span id="valRecMax" class="font-mono-tech text-sky-300">30 s</span>
+          </div>
+          <input id="sliderRecMax" type="range" min="10" max="120" step="5" value="30" class="w-full" />
+        </div>
+      </div>
+
       <!-- 操作按鈕組 -->
       <div class="pt-2 border-t border-sky-300/20 grid grid-cols-2 gap-2">
         <button id="btnRerollStats" class="py-2 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-mono-tech font-semibold transition cursor-pointer">
@@ -495,6 +532,11 @@
       showHud: true,
       headRing: true,        // Power Scouter 頭部追蹤圓圈
       headRingScale: 1.0,    // 0.5 ~ 2.0
+      autoRecord: false,     // 自動錄影：只錄停下來看鏡頭互動的人
+      recDwell: 3,           // 面向鏡頭停留幾秒才開始錄
+      recNear: 0.55,         // 人物高度佔畫面比例下限（太遠的不算）
+      recLoiter: 45,         // 停留超過幾秒視為逗留者，不再觸發錄影
+      recMax: 30,            // 單段影片最長秒數
       uiHidden: false
     };
 
@@ -2485,6 +2527,85 @@
       }
     }
 
+    // =========================================================================
+    // 自動錄影：路過（停留不足）與長時間逗留的人不觸發
+    // =========================================================================
+    const REC = { recorder: null, people: new Set(), start: 0, lastSeen: 0, lastDraw: 0, cooldownUntil: 0, saved: 0 };
+    const recCanvas = document.createElement('canvas');
+    const recCtx = recCanvas.getContext('2d');
+
+    function isEngaging(sub) {
+      const facing = STATE.mode !== 'camera' || !faceDetector || !!sub.faceTarget;
+      return sub.missedFrames <= 2 && sub.current.h >= CONFIG.recNear && sub.motion < 0.45 && facing;
+    }
+
+    function startClip(now) {
+      const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+        .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+      if (!mime || !recCanvas.captureStream) return;
+      recCanvas.width = Math.min(1280, glCanvas.width) & ~1;
+      recCanvas.height = Math.round(recCanvas.width * glCanvas.height / glCanvas.width) & ~1;
+      drawRecFrame(now);
+      const stream = recCanvas.captureStream(30);
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (!chunks.length) return;
+        const stamp = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
+        a.download = `visitor-${stamp}.${mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        REC.saved++;
+      };
+      recorder.start(1000);
+      REC.recorder = recorder;
+      REC.start = REC.lastSeen = now;
+      $('recBadge').classList.remove('hidden');
+    }
+
+    function stopClip(now = performance.now()) {
+      if (!REC.recorder) return;
+      if (REC.recorder.state !== 'inactive') REC.recorder.stop();
+      REC.recorder = null;
+      REC.people.clear();
+      REC.cooldownUntil = now + 5000;
+      $('recBadge').classList.add('hidden');
+    }
+
+    function drawRecFrame(now) {
+      REC.lastDraw = now;
+      recCtx.drawImage(glCanvas, 0, 0, recCanvas.width, recCanvas.height);
+      recCtx.drawImage(hudCanvas, 0, 0, recCanvas.width, recCanvas.height);
+    }
+
+    // 必須在 WebGL 繪製後的同一個 frame 內呼叫
+    function updateRecorder(now, dt) {
+      if (!CONFIG.autoRecord) { stopClip(now); return; }
+      const ready = [];
+      trackedSubjects.forEach((sub) => {
+        const on = isEngaging(sub);
+        sub.engage = Math.max(0, Math.min(CONFIG.recDwell, (sub.engage || 0) + (on ? dt : -dt)));
+        if (sub.age > CONFIG.recLoiter) return; // 逗留者
+        if (on && !sub.recorded && sub.engage >= CONFIG.recDwell) ready.push(sub);
+      });
+
+      if (!REC.recorder) {
+        if (ready.length === 0 || now < REC.cooldownUntil) return;
+        startClip(now);
+        if (!REC.recorder) return;
+      }
+      // 錄影中加入的互動者也算進本段；每人只觸發一次
+      ready.forEach((sub) => { sub.recorded = true; REC.people.add(sub); });
+      const stillHere = trackedSubjects.some((sub) => REC.people.has(sub) && sub.missedFrames <= 2 && sub.current.h >= CONFIG.recNear * 0.85);
+      if (stillHere) REC.lastSeen = now;
+      if (now - REC.lastSeen > 3000 || now - REC.start > CONFIG.recMax * 1000) { stopClip(now); return; }
+      if (now - REC.lastDraw >= 31) drawRecFrame(now);
+    }
+
     let prevFrameTime = performance.now();
 
     function renderLoop(now) {
@@ -2607,6 +2728,7 @@
       // 幀率偏低時，HUD 隔幀重繪（2D Canvas 含發光陰影，開銷較大）
       hudFrameNo++;
       if (STATE.fps >= 45 || STATE.fps === 0 || hudFrameNo % 2 === 0) renderHUD(timeSec);
+      updateRecorder(now, dt);
       if (isDisplay) syncWithConsole(now);
     }
 
@@ -2917,6 +3039,20 @@
       CONFIG.headRingScale = parseFloat(e.target.value);
       document.getElementById('valHeadRing').textContent = `${CONFIG.headRingScale.toFixed(2)}x`;
     });
+    document.getElementById('chkAutoRec').addEventListener('change', (e) => {
+      CONFIG.autoRecord = e.target.checked;
+    });
+    [
+      ['recDwell', 'RecDwell', (v) => `${v.toFixed(1)} s`],
+      ['recNear', 'RecNear', (v) => `${Math.round(v * 100)}%`],
+      ['recLoiter', 'RecLoiter', (v) => `${v} s`],
+      ['recMax', 'RecMax', (v) => `${v} s`]
+    ].forEach(([key, name, fmt]) => {
+      document.getElementById(`slider${name}`).addEventListener('input', (e) => {
+        CONFIG[key] = parseFloat(e.target.value);
+        document.getElementById(`val${name}`).textContent = fmt(CONFIG[key]);
+      });
+    });
     document.getElementById('chkHud').addEventListener('change', (e) => {
       CONFIG.showHud = e.target.checked;
     });
@@ -2952,6 +3088,7 @@
     let lastSync = 0;
 
     function stopPipeline() {
+      stopClip();
       STATE.running = false;
       if (videoEl.srcObject) {
         videoEl.srcObject.getTracks().forEach((t) => t.stop());
@@ -3021,6 +3158,9 @@
     // 控制台提供給展示視窗呼叫的介面
     window.__syncVision = {
       getState: () => ({ config: JSON.stringify(CONFIG), mode: remoteMode, reroll: rerollCount, preview: previewOn }),
+      reportRec(on) {
+        $('recBadge').classList.toggle('hidden', !on);
+      },
       reportFps(fps) {
         fpsCounter.textContent = `${fps} FPS`;
       },
@@ -3054,6 +3194,7 @@
       if (config.camRes !== appliedCamRes) applyCamRes();
       if (state.preview) api.pushFrame(glCanvas, hudCanvas, STATE.fps);
       else api.reportFps(STATE.fps);
+      api.reportRec(!!REC.recorder);
     }
 
     function toggleFullscreen() {
@@ -3091,10 +3232,12 @@
     const SETTINGS_KEY = 'sync-vision-settings-v1';
     const SAVE_KEYS = ['bgColorHex', 'bgDepth', 'frameColorHex', 'glowIntensity', 'shaderMode', 'dotSize', 'contrast', 'exposure',
       'hudScale', 'pixelDialogScale', 'styleColors', 'camRes', 'hudStyles', 'hudCombine', 'smoothing', 'mirror', 'showHud',
-      'headRing', 'headRingScale'];
+      'headRing', 'headRingScale',
+      'autoRecord', 'recDwell', 'recNear', 'recLoiter', 'recMax'];
     const RANGE_CTRLS = { bgDepth: 'sliderBgDepth', glowIntensity: 'sliderGlowIntensity', dotSize: 'sliderDotSize', contrast: 'sliderContrast',
-      exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing' };
-    const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing' };
+      exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing',
+      recDwell: 'sliderRecDwell', recNear: 'sliderRecNear', recLoiter: 'sliderRecLoiter', recMax: 'sliderRecMax' };
+    const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing', autoRecord: 'chkAutoRec' };
 
     function saveSettings() {
       if (isDisplay) return;

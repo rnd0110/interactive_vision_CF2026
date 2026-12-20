@@ -133,6 +133,11 @@
     <span id="clockText" class="text-slate-300">00:00:00</span>
   </header>
 
+  <div id="recBadge" class="hidden fixed bottom-3 left-3 z-30 px-3 py-2 rounded-lg bg-slate-950/80 border border-sky-300/30 backdrop-blur-md text-xs font-mono-tech text-slate-200 space-y-1">
+    <div class="flex items-center gap-2"><span id="recDot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span><span id="recStatus">Off</span></div>
+    <div>Clips: <span id="recClips">0</span> · People: <span id="recPeople">0</span> · Size: <span id="recSize">0 MB</span></div>
+  </div>
+
   <aside id="controlContainer" class="fixed top-3 right-3 z-30 flex flex-col items-end gap-2">
     <div class="flex items-center gap-2">
       <button id="btnFullscreen" title="Toggle fullscreen" class="px-3 py-2 rounded-lg bg-slate-950/70 hover:bg-slate-800/80 border border-sky-300/30 text-sky-200 text-xs font-mono-tech backdrop-blur-md transition flex items-center gap-1.5 cursor-pointer">
@@ -390,14 +395,14 @@
         <div class="text-[11px] font-mono-tech font-bold text-sky-300/90 tracking-wider">05 // Auto Record</div>
         <label class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 cursor-pointer hover:border-sky-300/50 transition">
           <span class="text-slate-200">Record Visitors Who Interact</span>
-          <input id="chkAutoRec" type="checkbox" class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
+          <input id="chkAutoRec" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" />
         </label>
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
             <span>Start After Looking At Screen For</span>
-            <span id="valRecDwell" class="font-mono-tech text-sky-300">5.0 s</span>
+            <span id="valRecDwell" class="font-mono-tech text-sky-300">3.0 s</span>
           </div>
-          <input id="sliderRecDwell" type="range" min="1" max="10" step="0.5" value="5" class="w-full" />
+          <input id="sliderRecDwell" type="range" min="1" max="10" step="0.5" value="3" class="w-full" />
         </div>
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
@@ -430,15 +435,14 @@
         <div class="space-y-1">
           <div class="flex justify-between text-slate-200">
             <span>Head Angle Tolerance</span>
-            <span id="valGazeTol" class="font-mono-tech text-sky-300">0.50</span>
+            <span id="valGazeTol" class="font-mono-tech text-sky-300">0.80</span>
           </div>
-          <input id="sliderGazeTol" type="range" min="0.2" max="1" step="0.05" value="0.5" class="w-full" />
+          <input id="sliderGazeTol" type="range" min="0.2" max="1.5" step="0.05" value="0.8" class="w-full" />
         </div>
         <button id="btnGazeCurrent" class="w-full py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-sky-300/30 text-sky-100 text-[11px] cursor-pointer">Use Current Head Angle as Screen Direction</button>
         <div class="px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 text-[11px] font-mono-tech text-slate-200 space-y-0.5">
-          <div>Status: <span id="recStatus">Off</span></div>
           <div>Head angle now: <span id="recYaw">--</span></div>
-          <div>Clips: <span id="recClips">0</span> · People: <span id="recPeople">0</span> · Size: <span id="recSize">0 MB</span></div>
+          <div>Closest person: <span id="recWhy">--</span></div>
         </div>
         <div class="px-2.5 py-2 rounded-lg bg-slate-900/70 border border-sky-300/20 text-[11px] space-y-1.5">
           <div class="text-slate-200">Save Videos To: <span id="recFolder" class="font-mono-tech text-sky-300 break-all">Downloads</span></div>
@@ -568,13 +572,13 @@
       headRing: true,        // Power Scouter 頭部追蹤圓圈
       headRingScale: 1.0,    // 0.5 ~ 2.0
       boxWidth: 0.8,         // 人物外框寬度（相對偵測結果）
-      autoRecord: false,     // 自動錄影：只錄停下來看鏡頭互動的人
-      recDwell: 5,           // 看著鏡頭超過幾秒才開始錄
+      recEnabled: true,     // 自動錄影：只錄停下來看鏡頭互動的人
+      recTrigger: 3,           // 看著鏡頭超過幾秒才開始錄
       recNear: 0.55,         // 人物高度佔畫面比例下限（太遠的不算）
       recLoiter: 45,         // 停留超過幾秒視為逗留者，不再觸發錄影
       recMax: 30,            // 單段影片最長秒數
       gazeOffset: 0,         // 看螢幕時的頭部角度（鏡頭不在螢幕正中時校正）
-      gazeTolerance: 0.5,    // 與上述角度的容許差
+      gazeRange: 0.8,    // 與上述角度的容許差
       uiHidden: false
     };
 
@@ -2562,7 +2566,9 @@
       const W = STATE.sourceWidth;
       const H = STATE.sourceHeight;
       const b = sub.target;
-      const side = Math.min(W, H, Math.max(b.w * W * 0.9, b.h * H * 0.45));
+      // 靠很近時臉可能超出一般裁切範圍：找不到就隔次改用最大範圍
+      const wide = sub.faceMisses % 2 === 1;
+      const side = wide ? Math.min(W, H) : Math.min(W, H, Math.max(b.w * W * 0.9, b.h * H * 0.45));
       const sx = Math.max(0, Math.min(W - side, (b.x + b.w / 2) * W - side / 2));
       const sy = Math.max(0, Math.min(H - side, b.y * H - side * 0.05));
       faceCtx.drawImage(videoEl, sx, sy, side, side, 0, 0, faceCanvas.width, faceCanvas.height);
@@ -2663,18 +2669,32 @@
     // 目前狀態：是否錄影中，以及最靠近（最高大）那個人的頭部角度
     function currentRecStatus() {
       let near = null;
+      let tallest = null;
       trackedSubjects.forEach((sub) => {
+        if (!tallest || sub.current.h > tallest.current.h) tallest = sub;
         if (sub.faceTarget && sub.yaw != null && (!near || sub.current.h > near.current.h)) near = sub;
       });
-      return { on: !!REC.recorder, yaw: near ? near.yaw : null };
+      return { on: !!REC.recorder, yaw: near ? near.yaw : null, why: tallest ? recReason(tallest) : '' };
     }
     const recCanvas = document.createElement('canvas');
     const recCtx = recCanvas.getContext('2d');
 
-    function isEngaging(sub) {
-      const facing = STATE.mode !== 'camera' || !faceDetector ||
-        (!!sub.faceTarget && sub.yaw != null && Math.abs(sub.yaw - CONFIG.gazeOffset) <= CONFIG.gazeTolerance);
-      return sub.missedFrames <= 2 && sub.current.h >= CONFIG.recNear && sub.motion < 0.45 && facing;
+    // 回傳目前不算「在看」的原因；空字串代表符合
+    function engageBlocker(sub) {
+      if (sub.missedFrames > 2) return 'not detected';
+      if (sub.current.h < CONFIG.recNear) return 'too far';
+      // 靠得越近，同樣的小動作在畫面上位移越大，門檻跟著放寬
+      if (sub.motion >= 0.45 * Math.max(1, sub.current.h / 0.55)) return 'moving too much';
+      if (STATE.mode !== 'camera' || !faceDetector) return '';
+      if (!sub.faceTarget || sub.yaw == null) return 'face not found';
+      return Math.abs(sub.yaw - CONFIG.gazeOffset) <= CONFIG.gazeRange ? '' : 'not facing screen';
+    }
+    const isEngaging = (sub) => !engageBlocker(sub);
+
+    function recReason(sub) {
+      if (sub.recorded) return 'already recorded';
+      if (sub.age > CONFIG.recLoiter) return 'stayed too long';
+      return engageBlocker(sub) || `looking ${(sub.engage || 0).toFixed(1)} / ${CONFIG.recTrigger.toFixed(1)} s`;
     }
 
     function startClip(now) {
@@ -2718,13 +2738,13 @@
 
     // 必須在 WebGL 繪製後的同一個 frame 內呼叫
     function updateRecorder(now, dt) {
-      if (!CONFIG.autoRecord) { stopClip(now); return; }
+      if (!CONFIG.recEnabled || STATE.mode !== 'camera') { stopClip(now); return; }
       const ready = [];
       trackedSubjects.forEach((sub) => {
         const on = isEngaging(sub);
-        sub.engage = Math.max(0, Math.min(CONFIG.recDwell, (sub.engage || 0) + (on ? dt : -dt)));
+        sub.engage = Math.max(0, Math.min(CONFIG.recTrigger, (sub.engage || 0) + (on ? dt : -dt * 0.5)));
         if (sub.age > CONFIG.recLoiter) return; // 逗留者
-        if (on && !sub.recorded && sub.engage >= CONFIG.recDwell) ready.push(sub);
+        if (on && !sub.recorded && sub.engage >= CONFIG.recTrigger) ready.push(sub);
       });
 
       if (!REC.recorder) {
@@ -3178,15 +3198,15 @@
       document.getElementById('valBoxWidth').textContent = `${Math.round(CONFIG.boxWidth * 100)}%`;
     });
     document.getElementById('chkAutoRec').addEventListener('change', (e) => {
-      CONFIG.autoRecord = e.target.checked;
+      CONFIG.recEnabled = e.target.checked;
     });
     [
-      ['recDwell', 'RecDwell', (v) => `${v.toFixed(1)} s`],
+      ['recTrigger', 'RecDwell', (v) => `${v.toFixed(1)} s`],
       ['recNear', 'RecNear', (v) => `${Math.round(v * 100)}%`],
       ['recLoiter', 'RecLoiter', (v) => `${v} s`],
       ['recMax', 'RecMax', (v) => `${v} s`],
       ['gazeOffset', 'GazeOffset', (v) => v.toFixed(2)],
-      ['gazeTolerance', 'GazeTol', (v) => v.toFixed(2)]
+      ['gazeRange', 'GazeTol', (v) => v.toFixed(2)]
     ].forEach(([key, name, fmt]) => {
       document.getElementById(`slider${name}`).addEventListener('input', (e) => {
         CONFIG[key] = parseFloat(e.target.value);
@@ -3301,7 +3321,14 @@
     function refreshRecPanel() {
       const status = STATE.mode === 'remote' ? remoteRec : currentRecStatus();
       liveRecYaw = status.yaw;
-      $('recStatus').textContent = !CONFIG.autoRecord ? 'Off' : (status.on ? '● Recording' : 'Waiting for visitor');
+      $('recStatus').textContent = !CONFIG.recEnabled ? 'Off' : (status.on ? 'Recording' : 'Waiting for visitor');
+      const live = CONFIG.recEnabled && status.on;
+      $('recDot').classList.toggle('bg-red-500', live);
+      $('recDot').classList.toggle('animate-live-dot', live);
+      $('recDot').classList.toggle('bg-slate-600', !live);
+      $('recStatus').classList.toggle('text-red-400', live);
+      $('recWhy').textContent = status.why || '--';
+      $('recBadge').classList.toggle('hidden', !CONFIG.recEnabled || CONFIG.uiHidden || !startOverlay.classList.contains('hidden'));
       $('recYaw').textContent = status.yaw == null ? '--' : status.yaw.toFixed(2);
       const st = readRecStats();
       $('recClips').textContent = st.clips;
@@ -3439,12 +3466,12 @@
     const SAVE_KEYS = ['bgColorHex', 'bgDepth', 'frameColorHex', 'glowIntensity', 'shaderMode', 'dotSize', 'contrast', 'exposure',
       'hudScale', 'pixelDialogScale', 'styleColors', 'camRes', 'hudStyles', 'hudCombine', 'smoothing', 'mirror', 'showHud',
       'headRing', 'headRingScale', 'boxWidth',
-      'autoRecord', 'recDwell', 'recNear', 'recLoiter', 'recMax', 'gazeOffset', 'gazeTolerance'];
+      'recEnabled', 'recTrigger', 'recNear', 'recLoiter', 'recMax', 'gazeOffset', 'gazeRange'];
     const RANGE_CTRLS = { bgDepth: 'sliderBgDepth', glowIntensity: 'sliderGlowIntensity', dotSize: 'sliderDotSize', contrast: 'sliderContrast',
       exposure: 'sliderExposure', hudScale: 'sliderHudScale', pixelDialogScale: 'sliderPixelDialog', smoothing: 'sliderSmooth', headRingScale: 'sliderHeadRing', boxWidth: 'sliderBoxWidth',
-      recDwell: 'sliderRecDwell', recNear: 'sliderRecNear', recLoiter: 'sliderRecLoiter', recMax: 'sliderRecMax',
-      gazeOffset: 'sliderGazeOffset', gazeTolerance: 'sliderGazeTol' };
-    const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing', autoRecord: 'chkAutoRec' };
+      recTrigger: 'sliderRecDwell', recNear: 'sliderRecNear', recLoiter: 'sliderRecLoiter', recMax: 'sliderRecMax',
+      gazeOffset: 'sliderGazeOffset', gazeRange: 'sliderGazeTol' };
+    const CHECK_CTRLS = { mirror: 'chkMirror', showHud: 'chkHud', headRing: 'chkHeadRing', recEnabled: 'chkAutoRec' };
 
     function saveSettings() {
       if (isDisplay) return;
